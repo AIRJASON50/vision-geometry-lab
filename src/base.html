@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>从像素到抓取 · 视觉几何实验室</title>
+<style>
+*{box-sizing:border-box}body{--ink:#132e3c;--blue:#195eab;--turq:#007761;--edge:#dce3e7;--secondary:#516776;--obs:#48d5ff;--fit:#ffb05c;margin:0;color:var(--ink);background:#eff3f4;font:15px/1.63 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{width:min(100%,1510px);margin:auto;padding:18px clamp(12px,2.1vw,38px) 26px}header,.group,.arrows,.top,.strip,.param,.subhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.group{justify-content:flex-start}.brand{font-size:19px;font-weight:720;letter-spacing:-.5px}.brand small{color:var(--turq);font-size:13px;font-weight:700;letter-spacing:1.3px}.mark{width:35px;height:35px;display:block}.meta{font-size:13px;color:var(--secondary)}button,input,select{font:inherit}button,select{background:white;color:var(--ink);cursor:pointer;font-size:13px;border:1px solid var(--edge);border-radius:8px;padding:7px 11px;line-height:1.45}button:hover{border-color:var(--turq);color:var(--turq)}button:disabled{opacity:.38;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #2699e9;outline-offset:2px}nav{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:15px 0}nav button{background:transparent;border:1px solid transparent;color:#415869;font-size:14px;padding:10px 0;white-space:nowrap}nav button:hover{background:#fff;border-color:#dce5e8}nav button span{font-size:11px;opacity:.75;margin-right:6px}nav button[aria-current=page]{background:#173648;color:#fff;border-color:#173648;box-shadow:0 2px 6px #15314113}#picker{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(350px,1fr);gap:16px;align-items:start}.views{min-width:0}.stage,.sensor,.panel,.explain,.extra{border-radius:15px;overflow:hidden}.stage{position:relative;height:clamp(376px,50vh,615px);background:radial-gradient(ellipse at 48% 37%,#244054,#0d1c2b 82%);color:white}.top{position:absolute;top:12px;left:15px;right:13px;z-index:2;pointer-events:none;flex-wrap:wrap;align-items:start}.top small{font-size:12px;color:#bdd0db}.top strong{font-size:14px;font-weight:600}.top .group{gap:5px;pointer-events:auto}.stage button{background:#192f41d9;border-color:#476076;color:#eaf5f7;padding:6px 10px}.stage button:hover{background:#38566c}.stage button[aria-pressed=true]{background:#e5f6fa;color:#17364a}.legend{position:absolute;bottom:10px;left:16px;right:16px;display:flex;align-items:center;gap:14px;pointer-events:none;color:#deecf4;font-size:12px;flex-wrap:wrap}.legend span:before{content:"";vertical-align:middle;margin-right:6px;width:17px;height:3px;display:inline-block;background:var(--obs)}.legend .orange:before{background:var(--fit)}.legend .gold:before{background:#ffcf61;border-radius:50%;height:7px;width:7px}#view,#overlay{position:absolute;inset:0;width:100%;height:100%}#view canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view canvas:active{cursor:grabbing}#overlay{pointer-events:none}#axes{position:absolute;bottom:28px;right:13px;pointer-events:none}.sensors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.sensor{background:#112436;min-width:0;padding:11px 13px 10px;color:#ecf5fa}.sensor h3{font-size:13px;margin:0;font-weight:580}.sensor .subhead{flex-wrap:wrap;gap:3px}.sensor output{font-size:12px;color:#b2ccdb}.sensor canvas{width:100%;display:block;height:clamp(136px,18.7vh,232px);margin:4px 0;border-radius:7px}.sensor footer{font-size:12px;color:#bed2e1;min-height:19px}
+.panel,.explain,.extra{background:white;border:1px solid var(--edge)}.panel{padding:20px 22px 17px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;color:#007864}.textbtn{color:var(--secondary);border:none;background:transparent;padding:4px}.panel h1{font-size:clamp(21px,1.8vw,28px);letter-spacing:-.04em;line-height:1.33;margin:8px 0 10px}.panel p{margin:0;color:#395262;font-size:14px}.instruction{margin:14px 0 12px;border-left:3px solid #119783;background:#eef8f6;padding:10px 12px;font-size:14px;line-height:1.56;color:#18574c;border-radius:0 6px 6px 0}#sliders{display:grid;gap:10px}label{font-size:14px;display:block}.param output{color:#005d53;font-size:14px;font-weight:650}input[type=range]{accent-color:#008370;width:100%;display:block;margin:3px 0 0;cursor:pointer;height:20px}#samples{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 16px}#samples button{padding:7px 10px}#samples button.sel{background:#e5f6f0;color:#075f50;border-color:#82b8ae}.values{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--edge);padding:12px 0 8px;gap:10px}.values span{font-size:12px;display:block;color:#486070}.values strong{font-size:clamp(18px,1.56vw,23px);font-weight:640;letter-spacing:-.03em;line-height:1.42}.values div:last-child strong{color:#a35416}.read{font-size:14px;min-height:46px;line-height:1.55;color:#2b4a59}.arrows{border-top:1px solid var(--edge);padding-top:14px;margin-top:15px}.next{background:#0a725e;color:white;border-color:#0a725e}.next:hover{color:white;background:#0d594d}.explain{margin:15px 0;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:0;padding:19px 0}.explain>section{padding:0 23px}.explain>section+section{border-left:1px solid var(--edge)}h2{font-size:16px;margin:0 0 7px}.explain p,.extra p{margin:4px 0 0;font-size:14px;color:#3b5562}.formula{font:15px/1.75 ui-monospace,"Cascadia Code",Consolas,monospace;color:#006758;overflow-wrap:anywhere}.extra{margin-top:10px;padding:0 23px}summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:14px}.extra[open]{padding-bottom:18px}.extra strong{font-weight:650}.extra[open] summary{border-bottom:1px solid var(--edge);margin-bottom:10px}.extra p+p{margin-top:9px}a{color:#14669c;text-decoration:none;border-bottom:1px solid #afd1e4}main>footer{font-size:12px;color:#576d79;margin-top:16px;line-height:1.65}#hint{display:none;color:#e6edf4;position:absolute;left:0;right:0;bottom:12px;text-align:center}.footlinks{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}#key{display:none}.compact{display:none}details table{font-size:14px;width:100%;border-collapse:collapse;text-align:left}td,th{padding:9px;border-bottom:1px solid var(--edge);vertical-align:top}th{background:#edf5f6}td:first-child{font-weight:600;width:20%}
+@media(min-width:1021px) and (max-height:830px){.panel{padding:15px 18px}.stage{height:max(363px,49vh)}.instruction{margin:10px 0;padding:8px 11px}.panel h1{font-size:22px}#sliders{gap:5px}#samples{margin:10px 0}.arrows{padding-top:10px;margin-top:10px}.panel p,.instruction,.read{font-size:13.5px}.sensor canvas{height:max(130px,18vh)}nav{margin:12px 0}main{padding-top:12px}}
+@media(max-width:1120px){nav button{font-size:13px}.meta{display:none}.panel{padding:16px}.layout{gap:10px}.sensor{padding:9px}.sensor h3{font-size:12px}.stage{height:452px}}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.stage{height:435px}nav{grid-template-columns:repeat(5,1fr)}.panel h1{font-size:23px}.explain{grid-template-columns:1fr;gap:14px}.explain>section+section{border-left:0}.explain>section{padding:0 18px}.read{min-height:0}.panel{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}.panel .arrows,.panel .strip{grid-column:1/-1}.panel #metrics{grid-column:1/-1}.values{padding-top:9px}.panel #settings{padding-top:8px}.extra{padding:0 16px}.top .group{gap:4px}}
+@media(max-width:680px){.brand{font-size:16px}.brand small{display:none}.mark{width:28px;height:28px}#refsBtn{display:none}.stage{height:365px}.top{left:10px;top:10px;right:10px}.top small{display:none}.stage button{font-size:12px;padding:7px 8px}.top strong{font-size:12px;align-self:center}.top .group{margin-left:auto}.legend{bottom:8px;left:9px;gap:8px;font-size:11px}.sensor canvas{height:120px}.sensor output{font-size:11px}.sensor footer{font-size:11px;line-height:1.45}.sensors{gap:6px;margin-top:6px}.sensor{border-radius:10px;padding:8px}.panel{display:block}.panel h1{font-size:21px}.panel #settings{padding-top:0}.extra{padding:0 12px}nav{display:none}#picker{display:block;width:100%;margin:12px 0}#picker select{width:100%;font-size:15px}main{padding-top:12px}.compact{display:block;font-size:12px;color:#486070;padding:6px 2px}.sensors{align-items:stretch}#arrows{gap:5px}.stage{border-radius:10px}.extra table{font-size:12px}td,th{padding:6px 4px}td:first-child{width:22%}}
+
+.casegrid{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}.casegrid video{width:100%;display:block;background:#102338;border-radius:8px}.casegrid h2{margin-top:7px}.casegrid .group{flex-wrap:wrap;gap:6px;margin-top:10px}.casegrid output{font-size:13px;font-weight:600}.casegrid .sel{background:#173648;color:white}.casegrid p{margin-bottom:12px}
+#excase div .group>button{font-size:12.5px}#viewtip{position:absolute;bottom:38px;color:#b6cad9;font-size:12px;left:16px;pointer-events:none}
+@media(max-width:980px){.casegrid{grid-template-columns:1fr}.casegrid .group{gap:4px}}
+@media(max-width:680px){.top>div:first-child{display:none}.top .group{margin:auto}.stage button{font-size:11.5px;padding:6px 7px}header button{padding:7px;font-size:12px}.brand{font-size:14px}header .group{gap:6px}#viewtip{display:none}.legend{font-size:10px}}
+@media(max-width:360px){.mark{display:none}.stage button{font-size:11px;padding:6px 4px}}
+#rectify{margin:0 0 12px;color:#00624e;border-color:#69a899;font-weight:600}#rectify[aria-pressed=true]{background:#086451;color:white}#clipdepth{padding:9px 12px;background:#eff6f6;border-radius:7px}#clipdepth strong{font-size:14px;color:#145565}
+[hidden]{display:none!important}
+:root{color-scheme:light}body{background:#f0f4f6}main{max-width:1600px;width:100%;padding:15px clamp(12px,2.3vw,40px) 32px}
+button{transition:background-color .14s,color .14s}button:active{transform:translateY(1px)}.brand{font-size:19px}.meta{font-size:12.5px}
+#tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:15px 0 3px}
+#tiers button{display:flex;align-items:center;gap:12px;border-radius:10px;text-align:left;padding:9px 14px;background:#fff;font-size:15px;color:#304f60}
+#tiers button[aria-pressed=true]{background:#13364b;color:white;border-color:#13364b}
+#tiers button b{color:#008575;font-size:11px;letter-spacing:.06em}
+#tiers button[aria-pressed=true] b{color:#87ebd7}
+#tiers button small{margin-left:auto;opacity:.75;font-size:12px}
+#nav{grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:3px;margin:5px 0 12px}
+#nav button{padding:8px 2px;font-size:clamp(12px,1vw,14px);border-radius:7px;letter-spacing:-.025em}
+#nav button[aria-current=page]{background:#d9eee9;color:#006553;font-weight:680;border-color:#bddfd6;box-shadow:none}
+#nav button[aria-current=page] span{color:#007f6c}#nav button span{font-size:10px;margin-right:4px}
+#nav button[hidden]{display:none!important}
+.layout{grid-template-columns:minmax(0,1.99fr) minmax(370px,1fr);gap:15px}
+.stage{background:radial-gradient(ellipse at 58% 40%,#25465b,#0b1b29 85%);height:clamp(365px,46vh,580px)}
+#six{margin-top:9px}#feedhead{display:flex;gap:9px;justify-content:space-between;align-items:center;font-size:12px;margin:9px 1px;color:#39596b}#feedhead b{color:#153849}
+#feeds{display:grid;gap:7px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.cam{border:1.5px solid #ccd9df;background:#fff;border-radius:9px;overflow:hidden;min-width:0}
+.cam.picked{border-color:#087d71;box-shadow:0 0 0 1px #087d71}
+.cam button{display:block;text-align:left;font-size:12px;border:none;border-radius:0;padding:0;width:100%}
+.cam b,.cam small{display:block;padding:4px 7px;font-size:12px;color:#183f51}.cam small{font-size:11px;line-height:1.35;color:#416377;min-height:24px}.cam canvas{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.cam.picked b{background:#087769;color:white}.cam button:hover{background:#e2f3ef}
+.cam button[id^=use]{text-align:center;font-size:11px;padding:4px 0;border-top:1px solid #d6e1e8}
+.cam button[id^=use][aria-pressed=true]{color:#00695d;background:#deefe8;font-weight:650}
+#film #axes{position:static;pointer-events:auto}#film{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:10px 0 6px}#film button{font-size:12px;padding:6px 9px;background:white;border-color:#c9dbe1}
+#film button[aria-pressed=true]{background:#e3f5ef;color:#056050;border-color:#8fbead}#film #play{background:#126c62;color:white;border-color:#126c62}
+#viewtip{max-width:93%;background:#102638ad;border-radius:5px}
+.panel{padding:18px 20px}.panel p,.instruction,.read{font-size:14px}
+.panel h1{font-size:clamp(20px,1.65vw,26px);line-height:1.37}.stage .top .group{gap:4px}#samples button{font-size:12.5px;padding:6px 9px}#samples{margin:11px 0 14px}.values strong{font-size:clamp(17px,1.47vw,22px)}.param{font-size:13.5px}.param output{flex-shrink:0}.next{max-width:73%}
+#test{display:flex;gap:10px;align-items:center;margin-top:12px;background:#fafffe;border:1px solid #bfd8d2;border-radius:11px;padding:10px 14px;flex-wrap:wrap}#test b{color:#007563;font-size:12px}
+#question{font-size:14px;font-weight:600}#answers{display:flex;flex-wrap:wrap;gap:6px}#answers button{padding:5px 9px;font-size:12.5px}#answer{font-size:14px;flex-basis:100%;color:#264756}#answers button.good{color:#006047;background:#dcf3e9}#answers button.bad{background:#fff1e7;color:#914b16}
+.explain h2{font-size:15px}.explain p{line-height:1.66}.explain{margin-top:11px}.formula{font-size:14px}
+#jumpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#jumpgrid button{display:block;margin-top:6px;width:100%;text-align:left}
+#jumpgrid button small{display:block;font-size:12px;color:#517082}#jumpgrid h2{margin-top:8px;color:#006657}#modes td:first-child{width:18%}
+#levels h2{margin:16px 0 8px;color:#105443}#mapGuide{font-size:14px}
+#levels p,#gloss p{max-width:95ch}#levels button{color:#00675e;font-weight:600;padding:5px 8px}
+#sources{font-size:12px;margin:8px 1px 3px;color:#5b6c76}#sources a{margin-left:12px}
+@media(min-width:981px) and (max-height:840px){#tiers{margin-top:10px}#tiers button{padding:7px 13px}#nav{margin-bottom:8px}#nav button{padding:6px 0}.stage{height:clamp(338px,46vh,395px)}.panel{padding:13px 17px}.panel p,.instruction,.read{font-size:13px}.panel h1{font-size:21px}.instruction{padding:8px 11px;margin:10px 0}.panel input{height:17px}#sliders{gap:7px}#samples{margin:8px 0}.arrows{margin-top:10px;padding-top:10px}}
+@media(max-width:1200px){#tiers button small,.meta{display:none}#nav button span{display:none}#nav button{font-size:12px}.layout{grid-template-columns:minmax(0,1.85fr) minmax(340px,1fr)}.stage button{font-size:12px;padding:6px 8px}#feeds{gap:5px}.cam small{padding:4px;font-size:10px}}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.stage{height:390px}#nav{grid-template-columns:repeat(5,minmax(0,1fr))}#nav button{padding:4px}#nav button span{display:inline}#jumpgrid{grid-template-columns:1fr}.brand small{display:none}#tiers button{padding:8px}#tiers{gap:4px}.cam small{font-size:11px}}
+@media(max-width:680px){#tiers button{font-size:13px;justify-content:center;padding:8px 2px;gap:5px}#tiers button b{font-size:10px}#tiers button small{display:none}#tiers{margin-top:11px}.brand{font-size:15px}#picker{margin:7px 0}#picker select{font-size:14px;padding:6px 10px}#feeds{grid-template-columns:repeat(3,minmax(0,1fr))}#film{gap:4px;margin:7px 0}#film button{font-size:11px;padding:5px 7px}#nav{display:none}#guideBtn{display:none}.stage button{font-size:11px;padding:6px 7px}.stage{height:315px}.panel{padding:14px}.cam b,.cam small{font-size:11px;padding:3px 6px}.cam small{min-height:19px}.cam canvas{height:clamp(55px,18vw,94px);object-fit:contain;background:#162e40}#feedhead{font-size:11px;margin:6px 0}#feedhead span{font-size:10.5px}#test{gap:7px}.extra{overflow-x:auto}.instruction{margin:9px 0}#sources a{display:block;margin:4px 0}.top .group{flex-wrap:wrap}.legend{gap:5px}#sources{font-size:11px}.values strong{font-size:17px}#arrows{gap:4px}}
+@media(max-width:370px){#tiers button b{display:none}#feedhead span{display:none}#film button{font-size:10px}.stage button{padding:5px 4px}.cam small{font-size:10px}.brand{font-size:14px}header button{font-size:11px}}
+#cues{display:flex;gap:5px;flex-wrap:wrap;margin:8px auto}#cues button{font-size:12px;padding:6px 9px}
+#cues button[aria-pressed=true]{background:#106a59;color:white}
+#coef{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:9px auto}
+#coef button{padding:6px 2px;font-size:12px}#coef span,#coef strong{display:block;padding-top:3px}#coef button[aria-pressed=true]{border:1.6px solid #116996;box-shadow:0 0 0 1px #116996}.no span{color:#ae4e16}.fix span{color:#155d9f}.yes span{color:#007253}
+body.inside #overlay{display:none}body.inside #viewtip{margin-bottom:1px;padding:2px 5px}
+#viewTitle, #viewControls{background:#112b3d99;border-radius:5px;padding:1px 3px}
+
+@media(max-width:785px){header{flex-wrap:wrap;gap:6px}header .group{flex-wrap:wrap}}
+#readouts{background:white;border:1px solid var(--edge);border-radius:14px;margin:14px 0;padding:16px 20px;font-size:14px}
+#readouts p{margin:8px 0;color:#365363;line-height:1.6}
+.probebar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.probebar h2{font-size:17px;margin:0 auto 0 0}
+.probebar select{font-size:14px;background:#eef8f6;border:1px solid #cee4df;padding:7px;border-radius:6px;color:#155245}
+#where{font-variant-numeric:tabular-nums;min-width:86px}
+.reading{display:grid;grid-template-columns:1fr 2fr 1.15fr 1.35fr;gap:8px;padding:6px 10px;line-height:1.5;font-variant-numeric:tabular-nums}
+.reading.cols{background:#edf3f5;font-weight:600}
+#tracked .reading:nth-child(even){background:#f7fafb}
+#tracked .reading span:nth-child(3){color:#a34a14}
+#tracked .reading span.minor{color:#08715a}
+#tracked .reading:nth-child(4){border-top:1px solid #cedee4}
+@media(max-width:700px){#readouts{padding:12px;font-size:13px}.probebar h2{width:100%}.reading{grid-template-columns:1fr 2fr;gap:4px;padding:8px 4px}.reading.cols{display:none}#tracked .reading span:nth-child(4){color:#536975}#tracked .reading:nth-child(n+4) span:nth-child(4):before{content:'像素  '}.probebar{gap:5px}.probebar button{padding:6px}.probebar select{max-width:113px}#where{font-size:12px}}
+
+#lensTabs:not([hidden]){display:flex;justify-content:space-between;gap:5px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+#lensTabs>div{background:#ecf1f3;display:inline-flex;border-radius:8px;padding:3px}
+#lensTabs>div button{background:transparent;border:0;padding:6px 10px;color:#43586b;font-size:13px}
+#lensTabs button[aria-pressed=true]{background:white;color:#00725e;box-shadow:0 1px 4px #092e401e}
+#traceLight{background:#143645;color:white;border:0;font-weight:500;padding:8px 11px;font-size:13px;min-width:111px}
+#glassReading{color:#125546;margin:13px 0 3px;font-size:14px}#numerics summary,#coordinates summary{cursor:pointer;color:#416270;padding:7px 0 2px;font-size:13px}
+#numerics .read{min-height:0}.panel #intro{font-size:15px;line-height:1.65;color:#253f4c}
+#proceed{font-size:14px;color:#3c5361}#technical .explain{border:0;padding:0;margin:4px 0}
+#technical .explain h2{margin-top:0}#technical[open]{padding-bottom:12px}
+#technical summary{color:#006956}
+#which{letter-spacing:0}.legend .orange{color:#ffbd8b}
+@media(max-width:680px){#lensTabs>div button{padding:6px 7px;font-size:12px}#traceLight{padding:7px;font-size:12px;min-width:90px}.panel #intro{font-size:14px}}
+#lensTabs>div button{padding:6px 8px}#traceLight{min-width:91px}
+@media(max-width:680px){.panel #settings{min-width:0}#lensTabs>div button{padding:5px 6px;font-size:12px}}
+#nav button[aria-current=page]{background:#d5efe9;color:#075842;border:1px solid #a9dbce}
+#readouts:not([hidden]) #whyFrame{margin:6px 0 0}
+#readouts #coordinates[open] summary{margin-bottom:9px}
+@media(max-width:680px){#tiers{margin:4px 0}.stage{height:clamp(249px,72vw,338px)}#which{display:none}.panel .strip{float:right;display:block}.panel h1{padding-right:53px}.legend{font-size:10px;gap:9px}.compact{display:none}}
+#transport{display:flex;align-items:center;gap:9px;background:#102b3d;color:#e2f4f2;padding:10px 12px;border-radius:0 0 13px 13px;border-top:1px solid #385364}
+.watching .stage{border-radius:14px 14px 0 0}
+.watching .compact{display:none}
+#transport button,#transport select{font-size:13px;border:1px solid #405c70;background:#1d3c51;color:white;padding:6px 8px;border-radius:7px;white-space:nowrap}
+#transport #runFilm{border:0;background:#70e2c3;color:#0c3935;font-weight:700;min-width:77px;padding:7px 10px}
+#transport button:disabled{opacity:.46}
+#transport #timeBar{margin:0;min-width:32px;height:18px;flex:1;accent-color:#6ce0c3}
+#position{white-space:nowrap;min-width:36px;font-size:12px;text-align:center}
+#transport #filmSpeed{padding:5px 3px}
+#lessonModes{display:flex;gap:1px;padding:3px;background:#eaf0f3;border-radius:9px;margin:10px 0}
+#lessonModes button{flex:1;background:transparent;border:0;color:#4b6575;padding:6px 0;border-radius:7px}
+#lessonModes [aria-pressed=true]{color:#076557;font-weight:700;background:white;box-shadow:0 1px 4px #18383d20}
+#stepInfo{background:#edf8f4;margin:10px 0;border-radius:9px;border-left:3px solid #19967d;padding:11px 13px}
+#stepInfo strong{font-size:15px;color:#006453}
+#stepWhy{color:#1a4944;font-size:15px;line-height:1.6;margin-top:3px;min-height:3.2em;overflow-wrap:anywhere}
+#steps{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px auto}
+#steps button{display:flex;text-align:left;align-items:center;gap:7px;padding:7px 8px;font-size:13px;line-height:1.4;border-color:#dde7eb;min-width:0}
+#steps button b{display:inline-grid;place-items:center;font-size:11px;background:#eaf0f3;width:20px;height:20px;border-radius:50%;color:#526a77;flex-shrink:0}
+#steps [aria-pressed=true]{border-color:#5cafa0;background:#f1faf7;color:#056854}
+#steps [aria-pressed=true] b{background:#0b806a;color:white}
+#steps .done b{background:#d8f2ec;color:#007566}
+#routes{display:flex;flex-wrap:wrap;gap:5px;margin:15px 0}
+#routes button{font-size:12px;padding:6px 9px;border-color:#d4e2e8}
+#routes [aria-pressed=true]{color:white;background:#1b455d;border-color:#1b455d}
+.watching #metrics .values strong{font-size:clamp(16px,1.4vw,21px);overflow-wrap:anywhere}
+.watching #metrics .values>div{min-width:0}
+.watching #film{margin-top:6px}
+@media (min-width:981px) and (max-width:1299px){#nav button span{display:none}#nav button{font-size:12px}}
+@media(max-width:980px){
+#filmGuide{grid-column:1/-1;display:grid;gap:8px;grid-template-columns:1fr 1fr}#routes{grid-column:1/-1;margin:0 0 6px}
+.watching .heading{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+#steps{margin:5px 0}#stepInfo{margin:5px 0}
+#lessonModes{min-width:220px}
+}
+@media(max-width:680px){
+#transport{padding:9px 7px;gap:5px}#transport #runFilm{min-width:58px;padding:6px;font-size:12px}#transport #filmSpeed{font-size:11px}
+#transport #backFrame,#transport #forwardFrame{padding:4px 7px}
+#filmGuide{display:block}
+#steps{display:flex;flex-wrap:wrap;gap:4px}
+#steps button{padding:4px 6px;gap:4px;font-size:12px}
+#steps button b{width:16px;height:16px}
+#stepInfo{padding:8px 10px}#stepWhy{font-size:14px;min-height:0}
+.watching .panel h1{font-size:18px;padding:0;margin:2px 0}
+.watching .panel .strip{display:none}#lessonModes{margin:3px 0;flex:1}
+#routes{margin:8px 0}
+.watching .views{display:contents}.watching .layout{display:flex;flex-direction:column;gap:0}
+.watching .stage,.watching #transport,.watching .panel,.watching .sensors,.watching #six{width:100%}
+.watching .stage{order:1}.watching #transport{order:2}.watching .panel{order:4;margin-top:8px}.watching .sensors,.watching #six{order:3}
+.watching .panel{padding:10px 12px}.watching .sensor canvas{height:104px}
+}
+@media(max-width:370px){#position{display:none}#transport #backFrame,#transport #forwardFrame{padding:4px}}
+
+#micro{margin:9px 0;font-size:12px;color:#396376}#micro>div{display:flex;gap:3px;margin:5px 0;flex-wrap:wrap}#micro button{padding:5px 7px;font-variant-numeric:tabular-nums;font-size:13px;flex:auto}
+#micro [aria-pressed=true]{background:#146856;color:white}
+/* teaching surface */
+body{background:#f5f7f8;font-family:Inter,'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1536px;padding-top:14px}
+.brand{font-size:20px;letter-spacing:-.02em}.brand small{font-weight:750;letter-spacing:.16em;font-size:11px;color:#0c7468}
+#readingBtn,#mapBtn{color:#125649;background:#fff}#mapBtn{background:#11374a;color:white}
+#tiers button{border-radius:9px}#nav{margin:5px 0 10px}
+.layout{gap:14px}.stage,.sensor{background-color:#0b1c2b}.stage{background-image:radial-gradient(ellipse at 55% 42%,#253f54,#091a2b 90%)}
+.panel,.extra{box-shadow:0 3px 10px #14253405;border-radius:12px}
+.panel h1{font-size:clamp(20px,1.54vw,25px);line-height:1.34;letter-spacing:-.025em;text-wrap:balance}
+#stepInfo{border-left:3px solid #008477;padding:9px 11px;background:#eaf6f1}
+#stepWhy{font-size:15px;line-height:1.56;min-height:3.12em}#rule{background:#f4f6fa;padding:8px 10px;border-radius:7px;line-height:1.5;font-weight:590;font-size:13px;color:#224e68;font-variant-numeric:tabular-nums}
+#routes{margin:12px 0 9px}#routes button{font-size:13px;font-weight:550}
+#steps button{font-size:13px;line-height:1.42}#steps button[aria-pressed=true]{border-color:#138976}
+#keyIdea{display:flex;gap:14px;align-items:baseline;font-size:15px;color:#263d4c;margin:16px 2px 6px}
+#keyIdea b{font-size:12px;color:#137264;white-space:nowrap;letter-spacing:.1em}
+#paperShelf{padding:17px 20px 12px;margin-top:12px}
+#paperShelf h2,#research p{margin:0}#research{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:22px}
+#research article{display:flex;flex-direction:column;gap:5px}
+#research a{font-weight:680;color:#095a73;font-size:16px;line-height:1.25;text-decoration:none}
+#research p{font-size:14px;line-height:1.65;color:#384e5b}
+#research small{color:#087467;font-weight:620}
+.researchHead{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--edge)}
+.researchHead span{font-size:12px;color:#576975}
+#related,.find{display:flex;align-items:center;gap:14px;margin-top:15px;font-size:13px}
+#related b{white-space:nowrap}
+#seealso{display:flex;flex-wrap:wrap;gap:5px}
+#look{background:#f5f8fa;border:1px solid #d1dde0;padding:9px 11px;border-radius:9px;font-size:16px;min-width:0;width:min(460px,100%)}
+#phoneWhy{display:none}
+:focus-visible{outline:3px solid #4596d9;outline-offset:2px}
+@media(max-width:980px){#steps,#stepInfo,#rule,#micro{grid-column:1/-1}#steps{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:680px){
+ body{overscroll-behavior-x:none}main{padding:8px 10px 40px}#refsBtn,#guideBtn,.meta,#caseBtn{display:none}
+ header .group{gap:5px}.brand{font-size:16px}#nav{display:none}#picker{margin:7px 0}
+ #pick{font-size:15px}#readingBtn,#mapBtn{padding:7px;font-size:12px}
+ .watching #phoneWhy{display:block;order:3;background:#e4f4ee;color:#064f48;border-radius:8px;font-size:14px;line-height:1.53;font-weight:550;margin:7px 0 0;padding:9px 11px}
+ .watching #stepInfo{display:none}.watching .sensors,.watching #six{order:4}.watching .panel{order:5;margin-top:9px}
+ #keyIdea{font-size:14px;gap:8px}#research{gap:16px}.researchHead{gap:8px}#paperShelf{padding:13px}
+ #steps button,#routes button{padding:7px 9px}.find{align-items:start;flex-direction:column;gap:3px}
+ header button{min-height:34px}#stepName{display:none}
+}
+@media(max-width:355px){#readingBtn{display:none}}
+#keyIdea{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#edf6f4;border:1px solid #cbe4de;border-radius:10px;padding:14px 17px;margin:13px 0 0}
+#keyIdea div{display:flex;align-items:baseline;gap:12px}#keyIdea strong{font-size:16px;color:#123d45}
+#condition{font-size:14px;line-height:1.6;color:#385a60}
+#lane,#roads,#road{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#roads button[aria-pressed=true],#road button[aria-current=page]{background:#127162;color:white;border-color:#127162}
+#roads{margin-top:9px}#road{background:#f4f8f9;padding:11px;border-radius:10px;margin:10px 0}
+#lane{display:none}
+@media(max-width:680px){
+ #keyIdea{display:block;padding:11px}#keyIdea div{gap:7px;margin-bottom:4px}
+ #keyIdea strong{font-size:15px}
+ #lane{display:grid;grid-template-columns:1fr auto 1fr;width:100%;gap:3px;margin-top:5px}
+ #nextHop{text-align:right}#lane button{color:#12635b;font-size:12px;line-height:1.3;min-height:29px;padding:4px 3px;background:none;border:0}
+ #lane #pathName{color:#465f72;font-weight:600}
+ .watching #tiers{display:none}
+ #picker{display:block!important}
+ #pick{width:100%}
+}
+</style></head><body>
+<main>
+<header><div class="group brand"><svg width="34" height="34" viewBox="0 0 36 36" class="mark" aria-hidden="true"><path d="M3 10 18 2 33 10 18 19Z" fill="#0b8873"/><path d="M3 13 17 21 17 35 3 27Z" fill="#1c465c"/><path d="M20 21 33 13 33 27 20 35Z" fill="#2794c0"/><circle cx="10" cy="23" r="3.7" fill="#eff3f4"/></svg>视觉几何实验室 <small>CV LAB</small></div>
+<div class="group"><span class="meta">合成教学</span><button id="mapBtn">目录与搜索</button><button id="readingBtn">看研究</button><button id="levelBtn">哪些能求</button><button id="guideBtn">排查手册</button><button id="refsBtn">来源</button></div></header>
+<div id="lane"><div id="prior"></div><button id="pathName"></button><div id="nextHop"></div></div>
+<div id="tiers" aria-label="选择课程层次"></div><nav aria-label="实验选择" id="nav"></nav><div id="picker"><select id="pick" aria-label="切换实验"></select></div>
+<section class="layout">
+<div class="views">
+<div class="stage" id="stage">
+<div id="view"></div><canvas id="overlay" aria-hidden="true"></canvas>
+<div class="top"><div><strong><span id="viewTitle">三维世界</span></strong><br><small id="viewControls">拖动旋转　滚轮缩放　右键平移</small></div><div class="group"><button id="orbit">斜视</button><button id="up">俯视</button><button id="across">侧视</button><button id="near">看细节</button><button id="into" aria-pressed="false">镜头内</button><button id="tags" aria-pressed="true">标注</button></div></div>
+<div id="viewtip"></div><div class="legend"><span>参考</span><span class="orange">估计 / 偏差</span><span class="gold">观测点</span></div>
+</div>
+<div id="transport" hidden>
+<button id="runFilm">▶ 播放</button><button id="backFrame" aria-label="上一步" title="上一步">‹</button><input type="range" min="0" max="1000" step="1" value="0" id="timeBar" aria-label="原理动画进度"><button id="forwardFrame" aria-label="下一步" title="下一步">›</button><output id="position"></output><select id="filmSpeed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+</div><div id="phoneWhy" aria-hidden="true"></div><div class="compact">单指旋转，双指缩放。</div>
+<div id="six" hidden>
+<div id="film"><button id="play">▶ 播放</button><button id="emf">EMF 连线</button><button id="axes">局部坐标轴</button><button id="show">视场</button><button id="clean">隐藏辅助线</button></div>
+<div id="feedhead"><b>六路合成投影</b><span>点画面进镜头 · 点「斜视」返回</span></div><div id="feeds"></div>
+</div><div class="sensors">
+<section class="sensor"><div class="subhead"><h3 id="t0"></h3><output id="o0"></output></div><canvas id="a0"></canvas><footer id="f0"></footer></section>
+<section class="sensor"><div class="subhead"><h3 id="t1"></h3><output id="o1"></output></div><canvas id="a1"></canvas><footer id="f1"></footer></section>
+</div>
+</div>
+<aside class="panel"><div class="strip"><div class="eyebrow" id="which"></div><button class="textbtn" id="reset">重置 ↺</button></div>
+<section class="heading"><h1 id="title"></h1><div id="lessonModes" hidden><button id="actFilm">原理动画</button><button id="actTune">自由调参</button></div><p id="intro"></p><div id="try" class="instruction"></div></section>
+<section id="filmGuide" hidden><div id="stepInfo"><strong id="stepName"></strong><div id="stepWhy"></div></div><div id="rule"></div><div id="steps"></div><div id="micro" hidden><b></b><div></div></div><div id="routes"></div></section><section id="settings"><div id="lensTabs" hidden><div><button id="wave">光为何转弯</button><button id="physical">直线为何弯</button><button id="empirical">调系数</button></div><button id="traceLight">▶ 跟着光走</button></div><div id="ident" hidden><div id="cues"></div><div id="coef"></div></div><div id="sliders"></div><div id="samples"></div><button type="button" id="rectify" hidden aria-pressed="false">用已知角度校正</button></section>
+<div id="metrics"><div class="values"><div><span id="n0"></span><strong id="v0"></strong></div><div><span id="n1"></span><strong id="v1"></strong></div></div><div id="glassReading" hidden></div><details id="numerics"><summary>读数说明</summary><div class="read" id="result"></div></details></div>
+<div class="arrows"><button id="prev">← 上一节</button><button class="next" id="next">下一节 →</button></div>
+</aside></section>
+<section id="readouts" hidden>
+<div class="probebar"><h2>同一个点，换个坐标系看</h2><label>跟踪 <select id="material" aria-label="选择空间点"></select></label>
+<button id="snapshot">握住</button><button id="carry">抬起</button><button id="openHand">松开</button><span id="where"></span></div>
+<p id="whyFrame"></p>
+<details id="coordinates"><summary>查看 9 个坐标系的读数</summary><div class="reading cols"><b>相对谁</b><span>X / Y / Z　毫米</span><span>距握住时</span><span>u / v　像素</span></div><div id="tracked"></div>
+<p>距离为该点在当前坐标系中相对握住时（动作 17%）的位移长度，整体旋转设置保持一致。世界 Y 向上。相机 X 向右、Y 向下、Z 向前。给定焦距和主点后，横向像素 u = fx × X / Z + cx，纵向同理。</p>
+<p>坐标由合成场景算出。金圈只标可见的方柱顶标。换点后，蓝圈显示所选点的数学投影，即使它在外壳内部或被手遮挡。实拍不能直接读出这些隐藏点。</p></details>
+</section>
+<section id="keyIdea"><div><b>一句记住</b><strong id="verse"></strong></div><span id="condition"></span></section><div id="test"><b>先猜再试</b><div id="question"></div><div id="answers"></div><div id="answer" aria-live="polite" hidden></div></div>
+<details id="technical" class="extra"><summary>展开原理、公式与验证</summary><div class="explain"><section><h2>怎么计算</h2><div class="formula" id="eq"></div><p id="math"></p></section><section><h2>怎么判断</h2><p id="why"></p></section><section><h2>怎么交叉验证</h2><p id="how"></p></section></div>
+<p id="proceed"></p><div id="sources"></div></details>
+<section id="paperShelf" class="extra"><div class="researchHead"><h2>研究进展</h2><span>截至 2026.12.26　·　仅适用于原文的评测设置</span></div><div id="research"></div><div id="related"><b>相关实验</b><div id="seealso"></div></div></section>
+<details class="extra" id="map"><summary>课程地图　从像素、相机到手物接触</summary>
+<div id="roads" aria-label="选学习路线"></div><div id="road"></div><div class="find"><input type="search" id="look" placeholder="输入现象或术语，例如 模糊、焦距、BA" aria-label="按关键词找课程"><output id="matches"></output></div>
+<p id="mapGuide">每一节都可以拖动三维图转动观察视角。只有改变参数，场内的相机和观测才会改变。点播放，或拖动时间轴。切换下方条件对比不同情况。蓝色表示参考，橙色多表示候选。以各图图注为准。</p><div id="jumpgrid"></div></details><details class="extra" id="levels"><summary>核验清单　哪些量能从 RGB 求出，哪些信息还得另找？</summary>
+<p>先明确可用的输入。照片里的距离单位是像素。写着毫米的网格、有刻度的标定板、相机间的实测距离、公制追踪和接触面偏置，都是图像之外的信息。看到模型输出了毫米值，还要问它的尺度来自哪里。</p>
+<h2>把问题分成三个层次</h2>
+<table id="modes"><thead><tr><th>你想知道的量</th><th>图像能提供的证据</th><th>还要满足什么条件</th><th>验证</th></tr></thead><tbody>
+<tr><td>某个点在哪</td><td>一个像素约束一条视线。重复纹理和遮挡会让对应关系不确定。</td><td>方向依赖内参和畸变。深度还需要已知几何、第二条不平行的可靠视线或其他观测。</td><td><button data-go="1">拖动深度</button></td></tr>
+<tr><td>镜头参数</td><td>多次观察同一平面上彼此垂直、等长的格边，可约束焦距。格边在画面边缘弯曲可提示畸变。</td><td>格子的几何关系和跨帧不变的镜头模型已经是先验。求毫米位移还需要知道真实长度。只正视或只拍中央都可能缺信息。</td><td><button data-go="calib">换倾角</button></td></tr>
+<tr><td>相机相对运动</td><td>内参已知、有平移、静态场景与可靠匹配时，两视图通常可恢复相对旋转和平移方向。纯旋转没有三角测距的基线。</td><td>平移有多少毫米一般需要额外尺度。相机内参未知、动作单一时，连形状也可能不唯一。</td><td><button data-go="epipolar">只转不移</button></td></tr>
+<tr><td>米制深度</td><td>已标定双目从同名点得到视差。单图模型可用训练数据里的物体和场景大小来预测。</td><td>双目的尺度来自眼距，预测值来自学到的统计规律。已知网格尺寸与姿态约束也可以提供尺度。不要用同一模型输出自证。</td><td><button data-go="what">切换证据</button></td></tr>
+<tr><td>物体六自由度</td><td>识别物体上能分辨身份的角点、纹理和轮廓。对应已知尺寸模型时，单目也能估计物体相对相机的米制位姿。</td><td>网格错形、比例不对、共面、遮挡和旋转对称都可能留下多个解。看新角度或只报告能分辨的姿态分量。</td><td><button data-go="pnp">交换角点</button></td></tr>
+<tr><td>世界坐标</td><td>追踪静态桌角能检查漂移，足够多的跨帧对应点能约束相机与物体之间的关系。</td><td>所有相机和场景一起做同一刚体变换，图像不变。要对齐真实桌面原点和方向，需要已知坐标的标记、追踪基准或明确坐标约定。</td><td><button data-go="5">检查漂移</button></td></tr>
+<tr><td>腕机与手的位置</td><td>头显可观察手相对场景的运动，腕机可观察手与外界的相对变化。</td><td>只有腕机里的自身手指时，整手与相机共同移动不会改变这些像素。手眼标定需要共同目标、同步、多方向运动和合适的相机模型。</td><td><button data-go="handeye">增加转轴</button></td></tr>
+<tr><td>真实接触</td><td>指尖边缘、遮挡顺序、相对滑动和同起同停有助于判断可能相触的部位与时段。</td><td>接收器与指腹位置不同。毫米级间隙需要表面几何、压缩量和独立配准。接触力和静摩擦极限通常还需要触觉、力或可靠动力学假设。</td><td><button data-go="emf">只错外壳</button></td></tr>
+<tr><td>同步和延迟</td><td>对照速度变化、停顿和换向，可分辨恒定空间偏移和固定时差。</td><td>需要对应的动作事件和时间戳。长视频要区分两个时钟的相对速率、跳帧和逐行读出。恒速运动难以分离时差与平移。</td><td><button data-go="clockfit">换向验证</button></td></tr>
+</tbody></table>
+<h2>先区分四类失败，再决定该不该多算几步</h2>
+<p><button data-go="scale">信息不足</button>　沿某个方向改多少，观测都一模一样。比如把未知尺度的场景与相机整体放大。增加重复帧或优化步数都无法排除它。需要引入新的独立观测。</p>
+<p><button data-go="handeye">约束太弱</button>　理论上能求到，但非常小的测量误差就足以大幅改变答案。可增加移动距离、转动轴或视角差，检查噪声对结果的影响。</p>
+<p><button data-go="contour">陷入局部最优</button>　有更好的解，当前算法却停在另一个低点。尝试多个初值、全局搜索和独立的纹理或接触关系。对称情况下两个解也可能同样好。</p>
+<p><button data-go="verify">模型有偏差</button>　错误内参、网格尺寸、镜头模型或时间同步导致所有观测相互矛盾。只调一个量可以在一段上通过，却在另一段失效。要比较留出的距离、方向和设备。</p>
+</details>
+<details class="extra" id="gloss"><summary>第一次学视觉　从一帧 RGB 到可复核的手物轨迹</summary>
+<h2>一张彩色图里，什么是直接观测？</h2>
+<p>感光单元对曝光期间落入小片面积的光积分。图像像素可能经过插值、白平衡和缩放。画面中的红色区域说明某处出现了红色。认出“这是右手食指的指套”多了一次语义判断。指出“这是指套上的同一枚螺丝”才有了可以跨视角匹配的特征点。反光点、轮廓最外侧和可见区域的中心容易跟着视角移动。</p>
+<h2>为什么深度越远越难算？</h2>
+<p>用左眼和右眼交替看近处的一根手指，再看远处的墙。指尖相对背景会明显横跳，墙上的图案只移动一点点。两个光心的间距不变，远处点的视线几乎平行。方向错一点，交点就能移很远。深度图通常给出沿相机光轴的 Z，不能直接当作光心到表面的斜距。</p>
+<h2>什么时候该相信网络给出的深度？</h2>
+<p>双目匹配寻找同一物理点在另一只眼里的位置。FoundationStereo 可以提供视差，换成米还依赖图像校正、焦距和实际眼距。MoGe 一类的单图模型从图像内容和训练先验预测几何，具体版本对尺度的处理不同。即使给出了米制结果，也需要在本设备、物体和距离范围内验证。课程用小型合成计算说明原理，不调用模型。</p>
+<h2>从点到位姿，再到世界轨迹</h2>
+<p>一块刚体上的点共享一个旋转和一个平移。用已知三维点去解释它们的像素位置，可以估计物体相对镜头的位姿。把估计网格重新放回拍摄相机，投影与实拍的差称为重投影误差。若手挡住物体，比较轮廓时应先处理哪些表面能看见。接着用同一时刻的相机世界位姿相乘，得到世界中的物体轨迹。</p>
+<p>同一时刻若只看物体，头在动和物体在动可能产生相似画面。静态背景、独立头姿或桌面标记有助于分离它们。物体处于空中、在桌上、与手共动、在手中滑动，分别需要不同的运动假设。平滑可以插补缺观测的时刻，却不能证明物体在遮挡里没有转动。</p>
+<h2>几个经常混用的词</h2>
+<p><strong>标定</strong> 从一组观测估计相机或安装参数。<strong>去畸变</strong> 按给定的镜头模型重映射图像。<strong>双目校正</strong> 把两眼重映射到方便沿同一行搜索的虚拟相机。<strong>三角化</strong> 用对应点和相机参数求三维点。<strong>配准</strong> 把不同设备或不同时间的数据放在共同坐标系里。<strong>BA</strong> 跨多张图共同调整三维点与相机参数。</p>
+<p><strong>真值</strong> 来自独立可信测量，仍应附测量误差。<strong>先验</strong> 是额外假设或已知信息，可以很可靠，也可能只适合做起点。<strong>留出验证</strong> 是用没参与求解的观测检查结果。与拟合数据共享同一系统误差的观测，独立性有限。</p>
+</details>
+<details class="extra" id="mathref"><summary>从相机模型到一帧图像　看懂 K、R、t 和双目校正</summary>
+<p><strong>一、相机装在哪里</strong>　约定 T目标←来源 把来源坐标变到目标坐标。头显的相机位置满足 T世界←左眼 = T世界←头显 × T头显←左眼。腕机同理。右边是安装关系，左边是每帧的跟踪姿态。相机外参需要明确是哪两个坐标系，以及是从哪边变到哪边。</p>
+<p><strong>二、平移列是不是光心</strong>　若 P世界 = R P相机 + t，把相机原点 (0, 0, 0) 代入，光心的世界坐标就是 t。若外参写的是 P相机 = R P世界 + t，反解得到光心坐标 −Rᵀt。还要确认参数表给的是光学坐标系、镜头外壳还是电路板上的机械基准。机械尺寸准确，仍然可能缺少一段到光心的变换。</p>
+<p><strong>三、像素来自哪里</strong>　先把物体上的点变换到相机坐标系，得到 (X, Y, Z)。除以 Z 得到 (x, y) = (X / Z, Y / Z)。沿同一条射线，三项成比例变化，两个比值不变。对归一化坐标应用畸变后，用内参矩阵 K 换算到像素。常见零倾斜模型下，K 的三行分别为 [fx, 0, cx]、[0, fy, cy] 和 [0, 0, 1]。</p>
+<p><strong>四、改变图像大小</strong>　以像素中心为坐标原点，整幅等比缩放 s 倍后，焦距变成 s f，主点变成 s (c + 0.5) − 0.5。先裁图再缩放时，先减掉裁剪偏移。原始鱼眼、去畸变后的视频和左右校正图可能各用不同的内参。</p>
+<p><strong>五、从掩码估计物体</strong>　理想针孔模型下，水平线段在相机坐标系沿 X 轴，实际长度为 L，像素宽度为 w，则 Z = fx L / w。沿 Y 轴的竖直线段用 fy 和像素高度。一般情况下，若两端等深，像素差为 Δu 和 Δv，则 Z = L / √[(Δu / fx)² + (Δv / fy)²]。如果物体有厚度、发生转动或被手遮住，轮廓宽度还会随姿态和可见面变化。可将有尺度的模型按候选位姿投到多台相机里，比较可见轮廓、纹理和端点。在独立视角里复核接触，防止把标定误差留给物体姿态来补偿。</p>
+<p><strong>六、双目校正与 BA 各做什么</strong>　双目校正利用两眼几何关系重新映射图像，让对应极线水平且同高，便于寻找同一点。光束法平差（BA）从多张图里的对应关系出发，反复改相机参数和三维点，使投影尽量接近观测。单台相机在多个时刻移动，也可以做 BA。纯视觉单目通常仍需要已知长度来确定绝对尺度。</p>
+</details>
+<details class="extra" id="guide"><summary>排查手册　从观察到的现象选择验证方法</summary>
+<table><thead><tr><th>观察到的现象</th><th>优先检查</th><th>怎么区分</th></tr></thead><tbody>
+<tr><td>中心基本准，边缘越来越偏</td><td>焦距、畸变、图像裁剪</td><td>拍网格。线条保持直但整体缩放时先核焦距及缩放比例。线条弯曲且偏差随半径非线性增长时检查畸变。</td></tr>
+<tr><td>整张图朝一个方向偏</td><td>主点、相机旋转或平移</td><td>用近、远两层静态点。相机横向平移的像素影响随深度变化。主点偏差是固定的像素平移。小角度转动在画面中心附近可能很相似。</td></tr>
+<tr><td>左右眼的特征高度对不上</td><td>双目校正、裁剪、同步</td><td>先测静态特征的纵向像素差，检查左右图是否同分辨率、同一裁剪方式。只在运动时明显，再排查时间戳。</td></tr>
+<tr><td>转头时桌上物体会滑</td><td>头姿、头显到相机的安装变换、时间同步</td><td>只跟踪静态背景，分开检查静止、左右转头和快速往返。若背景也漂移，先查相机路径。</td></tr>
+<tr><td>腕机错位，头显看手正常</td><td>腕机安装外参、内参和畸变</td><td>用多个手势、不同画面位置的指套标记验证。腕机随手一起动，单靠手自身一般不能校正整只手的世界位姿。</td></tr>
+<tr><td>伸手错、收手反方向错</td><td>时钟偏移、滤波延迟</td><td>检查多次起停和反转，比较相同时间偏移能否同时改善两种方向。只看一次匀速移动无法排除固定空间偏移。</td></tr>
+<tr><td>轮廓很好，指尖悬空或穿入</td><td>尺度、表面厚度、腕位和指套长度</td><td>用实测尺寸约束尺度，再检查未参与拟合的视角和已知接触时刻。单独提高 IoU 不能证明接触正确。</td></tr></tbody></table>
+<p>建议从最容易复核的量开始。先核原图到处理图的缩放、裁剪和左右顺序，再核设备级标定与时间，随后估计每段头姿，最后开放物体和手部修正。相同安装下的固定参数跨片共享。保留没参与拟合的机位与整段视频做验证。</p></details>
+<details class="extra" id="refs"><summary>参数、坐标系、适用范围与参考教程</summary>
+<p><strong>模拟场景</strong>　通用针孔示例为 768 × 576 px，焦距 500 px，双目间距 60 mm。其他实验的镜头按图中条件单独指定。腕部镜头使用虚拟支架。所有观测均由教学模型生成。</p>
+<p><strong>视图</strong>　上方是自由观察相机，旋转它不会改变测量。下方按实验展示合成像素投影、局部裁剪或剖面。图中相机、指套、简化的手部模型 均为示意。为了看清投影，成像面画在光心前方，距离按图示比例选取。选择「镜头内」会以本节参考相机的位姿观察场景，保留辅助线。下方投影按原图或局部区域显示。机身可视化尺寸不参与计算。</p>
+<p><strong>坐标</strong>　图像横轴向右、纵轴向下。计算用相机系 X 向右、Y 向下、Z 向前。三维展示用 X 向右、Y 向上、相机朝 −Z。相机位姿将相机系点变到世界系，做投影时要用逆变换。K 指相机内参矩阵，R 指旋转，t 指平移，单位为毫米。内参中的焦距以像素为单位。</p>
+<p><strong>参考</strong>　可点击下列资料查看相机模型、极线、联合优化约定。外部链接可能需要网络或仓库权限。</p>
+<div class="footlinks">
+<a href="https://ksimek.github.io/2012/08/13/introduction/">K. Šimek · 透视相机</a>
+<a href="https://jhugestar.github.io/snu-vision-lecture/3dvision-pinholecamera/pinhole_camera_demo.html">SNU · 交互投影与极线</a>
+<a href="https://visionbook.mit.edu/3d_scene_understanding_stereo.html">MIT · 双目视觉</a>
+<a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV · 投影与标定</a>
+<a href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">OpenCV · 畸变</a>
+<a href="https://github.com/ethz-asl/kalibr/wiki/Camera-IMU-calibration">Kalibr · 时空标定</a>
+<a href="https://ceres-solver.readthedocs.io/latest/nnls_tutorial.html#bundle-adjustment">Ceres · BA</a>
+</div></details>
+<footer>全部实验使用合成数据 · 计算在浏览器内完成　<a href="https://github.com/AIRJASON50/vision-geometry-lab">源代码</a></footer>
+</main>
+<script>/*APP*/</script></body></html>

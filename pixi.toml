@@ -1,0 +1,12 @@
+[workspace]
+name = "vision-geometry-lab"
+version = "1.0.0"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64", "osx-64", "win-64"]
+
+[dependencies]
+python = "3.11.*"
+esbuild = ">=0.19,<1"
+[tasks]
+build = "python build.py"
+preview = { cmd = "python -m http.server --bind 127.0.0.1 8000 --directory docs", depends-on = ["build"] }

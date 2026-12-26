@@ -1,0 +1,11 @@
+import {films as rig} from './movie-rig.js'
+import {films as time} from './movie-time.js'
+import {films as start} from './camera.js'
+import {films as world} from './movie-world.js'
+import {films as views} from './movie-views.js'
+import {films as stereo} from './movie-stereo.js'
+import {films as multi} from './movie-multi.js'
+import {films as fit} from './movie-fit.js'
+import {films as bundle} from './movie-bundle.js'
+import {films as failure} from './movie-failure.js'
+export const films={...start,...rig,...time,...world,...views,...stereo,...multi,...fit,...bundle,...failure}
