@@ -281,7 +281,7 @@ function depthDiagram({j,u,b,point,cams}){
  }
 }
 function triangles({u,d,b,point}){
- const h=panel(0,'相似三角形','d / f = B / Z','焦距 f = '+px(F)+'。小三角形用像素，大三角形用毫米。',0,0,240,118)
+ const h=panel(0,'相似三角形','d / f = B / Z','焦距 f = '+px(F)+'。两轴比例作了示意缩放。',0,0,240,118)
  const x=-144*point.x/b,apex=[x,46]
  const base=t=>[-72,72].map(a=>[x+(a-x)*t,46-82*t])
  const triangle=(t,col,fill)=>{
@@ -318,7 +318,7 @@ function comparison({cams,point,offset,tie,z,d}){
  })
 }
 
-function draw({j,u,variant,fields}){
+function draw({j,u,variant,fields,math}){
  const b=variant===1?0:B,offset=variant===2
  const cams=[eye(P(-b/2,0,0)),eye(P(b/2,0,0))]
  const z=near+(far-near)*(j===5?ease(u,0,.88):0)
@@ -333,6 +333,11 @@ function draw({j,u,variant,fields}){
  // Only the search highlight is mapped back to the display card.
  const row=images[1],scanX=pattern.length*pitch*((right-row[0].lo)/(row.at(-1).hi-row[0].lo)-.5)
  const state={j,u,b,cams,pattern,z,images,ref,right,best,candidate,locked,tie,offset,d,point,scanX,err:tie||offset}
+ if(j===0)math('两光心相距 '+mm(b)+'　 ·　焦距 '+px(F))
+ if(j===1)math('比对相邻 5 条纹，亮度不同的有 '+candidate.cost+' 条。'+(tie?'两处同分，左侧优先。':''))
+ if(j===2||j===3)math('d = '+n(ref.u,2)+' − '+n(right,2)+' = '+px(d))
+ if(j===4)math(point?'d / f = B / Z　→　d × Z = f × B':'0 / f = 0 / Z　任意正深度都符合')
+ if(j===5)math(!point?'B 和 d 都为 0，无法相除。':'Z ≈ '+n(F,2)+' × '+n(b,2)+' ÷ '+n(d,2)+' ≈ '+mm(F*b/d)+'\n'+(offset?'多 1 px　500 mm 处少算 '+mm(near-F*b/(F*b/near+1))+'，860 mm 处少算 '+mm(far-F*b/(F*b/far+1)):tie?'错配后少算 '+mm(z-F*b/d):'像素单位约掉，结果和基线同为毫米。'))
  drawScene(state)
  if(j<2)sensors(state)
  else{

@@ -37,14 +37,14 @@ function imagePlane({c,u,v}){
 // Clip each line to a small sphere around the mark and magnify the same
 // world vectors uniformly. Distances, feet and the solve stay in real mm.
 function detail(mark,rays,p,feet,solved,validation){
- const center=P(-340,140,-95),scale=15,radius=10
+ const center=P(-340,140,-95),radius=Math.max(10,1.5+Math.max(0,...rays.map(r=>foot(r,mark).distanceTo(mark)),p?p.distanceTo(mark):0)),scale=150/radius
  const zoom=q=>center.clone().addScaledVector(q.clone().sub(mark),scale)
  const normal=viewCenter.clone().addScaledVector(offset.clone().normalize(),1060).sub(center).normalize()
  const x=P(0,1,0).cross(normal).normalize(),y=normal.clone().cross(x)
  circle(center,x,y,radius*scale,N)
  const rim=center.clone().addScaledVector(y,radius*scale)
  line([mark,center.clone().lerp(mark,radius*scale/mark.distanceTo(center))],N,.83,7)
- label(rim,'局部放大 ×15',W,-8,-17)
+ if(innerWidth>=681)label(rim,'局部放大 ×'+n(scale,1),W,-8,-17)
  dot(center,Y,5)
  for(const r of rays){
   const q=foot(r,mark),half2=radius*radius-q.distanceToSquared(mark)
@@ -75,8 +75,9 @@ function detail(mark,rays,p,feet,solved,validation){
   }
   if(length>longest){longest=length;anchor=f}
  }
- if(anchor)label(anchor,'垂足 · '+mm(longest),W,-12,-48)
- label(point,!anchor?'三线相交':solved?'最小二乘解':'候选点',O,21,55)
+ if(anchor&&innerWidth>=681)label(anchor,'垂足 · '+mm(longest),W,-12,-48)
+ if(innerWidth<681)label(point,'放大 ×'+n(scale,1),O,6,58)
+ else label(point,!anchor?'三线相交':solved?'最小二乘解':'候选点',O,21,55)
 }
 
 // The held-out camera has a 768 × 576 image shown in a small thumbnail.
@@ -114,7 +115,7 @@ function solvePath(rays,seed){
  }
  return times
 }
-function draw({s,j,u,variant=0,fields}){
+function draw({s,j,u,variant=0,fields,math}){
  const phase=j===0?18+32*ease(u):50
  const m=sceneRig({phase,cam:s.cam,clean:true}),{mark,cams,visibility}=m
  // Use the same pose, optics and ray-casting visibility checks as free mode.
@@ -229,6 +230,7 @@ function draw({s,j,u,variant=0,fields}){
      '离顶标最远的射线',mm(miss),'放大图保留三条射线的空间方向。蓝线来自双眼，紫线来自左腕上。右腕上的像素单独保留，用于最后检验。')
     caption=u<.34?'从左腕上相机再引出一条紫色射线。':['三路取点逐渐偏移，放大后能看到射线错开。','左腕朝向估偏了，紫线逐渐偏离金色虚线。','左腕标定和取点都准确，第三条线也经过顶标。'][variant]
    }else if(j===4){
+    math(feet.map(f=>n(f.length,2)+'²').join(' + ')+' ≈ '+n(sum,2)+' mm²')
     const pull=feet.reduce((v,f)=>v.add(f.q).sub(p),P())
     fields('垂距平方和',n(sum,2)+' mm²','垂向量之和的长度',mm(pull.length()),
      '三条垂距分别为 '+feet.map(f=>n(f.length,2)).join('、')+' mm。把指向各个垂足的向量相加，和为零时平方和最小。用共轭梯度求这三个线性方程，按钮停在实际迭代值。')
@@ -239,6 +241,7 @@ function draw({s,j,u,variant=0,fields}){
     if(held){
      back[5]=cams[5].pix(solution)
      const gap=px(delta(back[5],gold))
+     math('未参与计算的右腕　回投差 '+gap)
      const end=solution.clone().lerp(cams[5].pos,ease(u/.58))
      beam(solution,end,check,1.65);dot(end,check,4.3)
      label(cams[5].pos,'右腕上 · '+gap,check,28,37)

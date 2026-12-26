@@ -5,11 +5,12 @@ const C=383.5,D=287.5
 const frame=(c,z)=>[[-.5,-.5],[767.5,-.5],[767.5,575.5],[-.5,575.5],[-.5,-.5]].map(([x,y])=>c.ray(x,y,z))
 const ray={
  steps:['取一格','向外延长','换个距离','补一条约束'],variants:['只有像素','已知平面','焦距猜错'],
- draw({j,u,variant:v,fields}){
+ draw({j,u,variant:v,fields,math}){
   const c=eye(),plane=140,e=S(u),uv=[533,179],k=v===2?1.22:1
   const g=eye(P(),null,0,F*k)
   const z=j===0?plane:j===1?plane+160*e:j===2?300+400*e:v?700-200*e:700-400*e
   const p=g.ray(...uv,z),b=g.ray(...uv,plane),ref=c.ray(...uv,500),cross=g.ray(...uv,500)
+  math('像素 (533, 179)　→　X / Z = '+n(p.x/z,3))
   rig(g,A,{z:plane});line([P(),P(0,0,-745)],N,.9,6)
   dot(b,Y,4);label(b,'像素中心',Y,25,-22);label(P(),'光心',A,-19,29)
   line(frame(g,plane),A,.72)
@@ -41,9 +42,10 @@ const ray={
 }
 const lens={
  steps:['定方向','相似三角形','改变内参','反推焦距'],variants:['变焦','主点平移','只看中心'],
- draw({j,u,variant:v,fields}){
+ draw({j,u,variant:v,fields,math}){
   const a=j+S(u),b=Math.max(0,Math.min(1,a-2)),fx=F+(v===1?0:135*b),dc=v===1?65*b:0
   const x=v===2?0:250,c=eye(),g=eye(P(),null,0,fx,C+dc,D),m=fx*.32,pt=P(x,0,-500),q=P(x*m/500,0,-m),b0=P(0,0,-m),uv=g.pix(pt),p0=[C+dc,D]
+  math('u ≈ '+n(C+dc)+' + '+n(fx)+' × '+x+' / 500 = '+n(uv[0])+' px')
   rig(c,A,{plane:false});line(frame(g,m),A,1);line(frame(c,F*.32),N,.8,5);line([P(),P(0,0,-500)],N,1,4)
   line([P(),pt,P(0,0,-500)],N,1.2);beam(P(),pt.clone().multiplyScalar(Math.min(1,a)),Y,1.45)
   dot(pt,Y,7);dot(q,Y,4);dot(b0,A,3);label(pt,x?'X = 250 mm':'X = 0',Y,13,-28)

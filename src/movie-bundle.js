@@ -251,8 +251,13 @@ export const films={
    return {name:'逐次看 BA 求解，再试着改变深度',positions:[...Array.from({length:count+1},(_,i)=>[i?String(i):'初值',4,.93*Math.pow(i/count,1/1.45)]),['试移',5,1]]}
   },
   variants:['固定基线','零基线','放开尺度','观测取整'],
-  draw({j,u,variant,fields}){
+  draw({j,u,variant,fields,math}){
    const run=example(variant),q=sample(run,j,u,variant)
+   if(j<2)math('3 帧 × 9 个点 = 27 组像素坐标')
+   else if(j===2)math('只动一个点　3 处投影改变，24 处不变')
+   else if(j===3)math('只转中帧　9 处投影改变，18 处不变')
+   else if(j===4)math('未知量　1 个偏角 + 9 × 3 个点坐标\n5 号点当前深度 '+mm(-q.fit[point].z)+'　参考 540 mm')
+   else math('求解时 '+mm(-run.history.at(-1).fit[point].z)+'　→　试移后 '+mm(-q.fit[point].z))
    const active=Math.min(2,Math.floor(3*u))
    world(run,q,j,u,variant,active)
    tracks(run,q,j,active)

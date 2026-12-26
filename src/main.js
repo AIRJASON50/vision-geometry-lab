@@ -1,3 +1,4 @@
+import {review} from './review.js'
 import {lessonFlow} from './memory.js'
 import {atlas} from './atlas.js'
 import {makePlayer} from './player.js'
@@ -331,6 +332,7 @@ function select(j,go=false){
  }
  for(let [j,b] of [...$('tiers').children].entries())b.setAttribute('aria-pressed',String(j===section))
  for(let [id,txt] of Object.entries({which:courseNumber(i)+'　'+a.nav,title:a.title,intro:a.intro,try:a.todo,how:a.how,math:a.math,why:a.why}))$(id).textContent=txt
+ document.title=a.nav+' · 视觉几何实验室'
  quizCard(a.id)
  atlas(a.id,lessons,id=>toLesson(id))
  lessonFlow(a.id,lessons,id=>toLesson(id))
@@ -426,6 +428,8 @@ $('coef').onclick=e=>{let b=e.target.closest('button');if(!b)return;s.key=Number
 bindProbe(()=>refresh())
 for(let [key,value] of [['snapshot',17],['carry',45],['openHand',98]])$(key).onclick=()=>{stop();s.phase=value;controls();refresh()}
 const demo=new URLSearchParams(location.search).get('demo');initial();addEventListener('hashchange',()=>{initial();scrollTo(0,0)})
+review(order.map(k=>lessons[k].id),id=>toLesson(id),()=>lessons[i].id,()=>{player.stop();endLight();stop();controls()})
+if(demo==='review')$('reviewBtn').click()
 const monitor=new ResizeObserver(()=>{resize();refresh()})
 monitor.observe($('stage'));monitor.observe($('a0'));document.fonts.ready.then(()=>refresh())
 $('rectify').onclick=()=>{s.rect=!s.rect;controls();refresh()}

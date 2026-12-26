@@ -72,10 +72,12 @@ export function atlas(id,lessons,go){
   const q=e.target.value.trim().toLowerCase()
   let count=0
   for(let b of document.querySelectorAll('#jumpgrid button')){
-   const text=b.textContent+' '+topics[b.dataset.id].join(' ')
-   b.hidden=!text.toLowerCase().includes(q)
+   const [rule,limit,terms,refs]=topics[b.dataset.id]
+   const text=[b.textContent,rule,limit,terms,...refs.split(' ').map(k=>papers[k][0])].join(' ').toLowerCase()
+   b.hidden=/^[a-z]{1,3}$/.test(q)?!text.split(/[^a-z0-9]+/).includes(q):!text.includes(q)
    count+=+!b.hidden
   }
+  for(let group of document.querySelectorAll('#jumpgrid section'))group.hidden=!group.querySelector('button:not([hidden])')
   $('matches').textContent=count?count+' 节':'试试「光圈」「双目」「BA」或「接触」'
  }
 }

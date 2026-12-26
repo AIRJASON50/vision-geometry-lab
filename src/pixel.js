@@ -110,9 +110,13 @@ export const pixel={
 export const pixelFilm={
  steps:['把光分格','积累电荷','读成数字','补出颜色','检查丢失'],
  variants:['普通光斑','过曝','细条纹'],
- draw({j,u,variant,fields}){
+ draw({j,u,variant,fields,math}){
    const p=j+u,settings={dx:0,bars:+(variant===2),exp:variant===1?22:8}
    illuminate(settings,fields,p)
+   if(j>=2){
+    const m=expose(settings,settings.exp)[mid]
+    math(j>=3?'红 '+m.dn+'　绿 '+m.color[1]+'　蓝 '+m.color[2]+'　·　后两项由邻格补出':'取整（'+n(m.q,1)+' ÷ 1000 × 255）= '+m.dn)
+   }
    return ['光斑原本连续。芯片分成许多小格，分别测量落在每格里的光。','金框是一格红色滤片。透过的光在硅里产生电荷，黄色高度表示累计量。','电路读出电荷，转换成数。这里用 8 位，最暗是 0，最亮是 255。','红格只直接测红色。用周围的绿格和蓝格估计另外两种颜色。',
    ['一张图的像素坐标来自行列编号。单靠一个亮度值，得不到光源距离。','电荷装满后，再加光也只能读到 255。高光里的差别丢了。','每格覆盖半白半黑，细条纹和均匀灰面读数相同，条纹消失了。'][variant]][j]
  }

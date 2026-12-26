@@ -107,7 +107,11 @@ export function makePlayer(render,halt,controls){
   timeline.value=Math.round(tickCount*p)
   timeline.setAttribute('aria-valuetext',(j+1)+' / '+total+' '+story.steps[j]+' '+Math.round(u*100)+'%')
   showSamples(j,u)
-  const msg=story.draw({s,t:p,j,u,variant,fields,base})
+  let calculation=''
+  const math=line=>{calculation=line}
+  const msg=story.draw({s,t:p,j,u,variant,fields,base,math})
+  $('arithmetic').hidden=!calculation
+  if($('arithmetic').textContent!==calculation)$('arithmetic').textContent=calculation
   if(msg!==$('stepWhy').textContent)$('stepWhy').textContent=msg
   const line=story.steps[j]+'　'+msg
   if($('phoneWhy').textContent!==line)$('phoneWhy').textContent=line

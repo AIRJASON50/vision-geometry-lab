@@ -26,3 +26,10 @@ pixi run preview
 浏览器访问 http://127.0.0.1:8000/ 。入口为 `src/main.js`，交互播放器在 `src/player.js`，分步实验在 `src/movie-*.js`，研究卡片在 `src/atlas.js`。修改后重新构建并一起提交静态文件。GitHub Pages 从 main 分支的 docs 目录发布。
 
 Three.js 与 OrbitControls 的许可保留在 [src/vendor/LICENSE](src/vendor/LICENSE) 和生成页面中。教学场景用程序绘制，无远程脚本和统计服务。
+
+## 学习与复查
+
+- [按问题选路径](https://airjason50.github.io/vision-geometry-lab/?demo=map)支持课程名、现象和术语搜索。页面中的「下一节」依照完整课程顺序。快速路线会跳过部分专题。
+- [闭卷自测](https://airjason50.github.io/vision-geometry-lab/?demo=review)每组 5 题。先在脑中作答，再显示推导。口诀是本教程为检索知识编写的短句，和实验的成立条件一起看。进度仅保存在当前浏览器。
+- [怎样检查教程质量](BENCHMARKS.md)记录了参考教程、五轮修改、数值反例和未验证项。研究卡标出年份、数据范围和来源，榜单只代表注明日期的快照。
+- 先安装 Chromium 或 Chrome。运行 `pixi run test` 会重新构建，使用临时浏览器配置加载本站并自动检查几何结果。若无法自动定位浏览器，用环境变量 `CHROME` 指定可执行文件。

@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Interactive course checks</title>
+<output>Waiting</output>
+<script>
+function run(frame) {
+  const d = frame.contentDocument
+  const el = id => d.getElementById(id)
+  function assert(ok, msg) { if (!ok) throw Error(msg) }
+  function open(key) { d.querySelector('nav button[data-key="'+key+'"]').click() }
+  function seek(x) {
+    el('timeBar').value = x
+    el('timeBar').dispatchEvent(new Event('input'))
+    return ['stepName','stepWhy','n0','v0','n1','v1','result'].map(k=>el(k).textContent).join(' ')
+  }
+  const errors = []
+  frame.contentWindow.addEventListener('error',e=>errors.push(e.message))
+  const keys = Array.from(el('pick').options, o=>o.value)
+  assert(keys.length===29,'Lesson count')
+  let steps=0, variants=0
+  for(const key of keys){
+    open(key)
+    assert(el('pick').value===key, 'Routing '+key)
+    assert(el('verse').textContent && el('research').childElementCount && el('question').textContent,'Context '+key)
+    if(key==='3') {
+      el('wave').click()
+      el('empirical').click()
+      el('physical').click()
+      continue
+    }
+    const count=el('steps').childElementCount
+    assert(count>=3 && !el('transport').hidden,'Missing player '+key)
+    steps+=count
+    for(const option of el('routes').children) {
+      option.click()
+      variants++
+      const last=seek(1000)
+      for(let j=0;j<count;j++){
+        const reading=seek(Math.floor(1000*(j+.6)/count))
+        assert(!/NaN|undefined|Infinity/.test(reading),key+' '+reading)
+      }
+      assert(last===seek(1000),'Nonrepeatable result '+key)
+    }
+    el('actTune').click()
+    assert(!el('settings').hidden,'Tuning '+key)
+  }
+  function sample(key,v,index){
+    open(key)
+    el('routes').children[v].click()
+    el('micro').lastChild.children[index].click()
+    return el('v1').textContent
+  }
+  assert(sample('4',0,3)==='500.00 mm','Known disparity')
+  assert(sample('4',1,3)==='无法确定','Zero baseline')
+  assert(sample('4',2,4)==='836.03 mm','One-pixel disparity error')
+  assert(sample('tri',2,4)==='0.00 mm','Ideal rays')
+  assert(sample('tri',1,4)==='16.36 mm','Biased ray')
+  assert(sample('9',0,7)==='≈0 px','Convergence')
+  assert(sample('9',0,8)!=='≈0 px','Moving a constrained point')
+  assert(sample('9',1,7)==='≈0 px','Unobservable depth')
+  el('reviewBtn').click()
+  const question=el('prompt').textContent
+  assert(el('fact').hidden,'Recall before reveal')
+  el('reveal').click()
+  el('again').click()
+  el('finishRecall').click()
+  el('reviewBtn').click()
+  assert(question===el('prompt').textContent,'Missed item priority')
+  assert(!errors.length, errors.join(', '))
+  return 'PASS '+keys.length+' lessons, '+steps+' timed steps, '+variants+' conditions plus optics demonstrations'
+}
+function check(frame){
+  const out=document.querySelector('output')
+  try{out.textContent=run(frame)}catch(e){out.textContent='FAIL '+e.message}
+}
+</script>
+<iframe title="Lab" width="1260" height="900" src="../docs/index.html" onload="check(this)"></iframe>

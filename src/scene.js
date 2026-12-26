@@ -205,12 +205,14 @@ export function paint(){
  if(renderer)renderer.render(scene,cam);else fallback();
  const ctx=overlay.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  if(!labels)return;
+ // Keep callouts clear of their own anchors, especially on phone layouts.
  const taken=[];ctx.font=(w<500?'11':'12')+'px system-ui, sans-serif';ctx.lineWidth=1;
  for(const mark of marks){
   const [x,y,d]=mapPt(mark.p);if(d>=1||d<=-1||x<0||x>w||y<0||y>h)continue;
   let tw=ctx.measureText(mark.title).width+16,tx,ty,okay=false;
   for(let [dx,dy] of [[mark.x,mark.y],[mark.x,-mark.y],[-mark.x,mark.y],[-mark.x,-mark.y],[25,-55],[-19,60],[-24,-76],[12,92]]){
    tx=Math.max(8,Math.min(w-tw-8,x+dx-(dx<0?tw:0)));ty=Math.max(60,Math.min(h-52,y+dy));
+   if(tx-4<x&&x<tx+tw+4&&Math.abs(y-ty)<17)continue
    if(taken.every(([u,v,r])=>Math.abs(ty-v)>26||u+r<tx-5||tx+tw<u-5)){okay=true;break}
   }
   if(!okay)continue;taken.push([tx,ty,tw]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(Math.max(tx+6,Math.min(tx+tw-6,x)),ty);ctx.strokeStyle=mark.c;ctx.stroke();

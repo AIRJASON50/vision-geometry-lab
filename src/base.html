@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>从像素到抓取 · 视觉几何实验室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230d3044'/%3E%3Cpath d='M6 13L20 6L34 13L20 20Z M6 16L18 23V35L6 28Z M22 23L34 16V28L22 35Z' fill='%236be4cd'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}body{--ink:#132e3c;--blue:#195eab;--turq:#007761;--edge:#dce3e7;--secondary:#516776;--obs:#48d5ff;--fit:#ffb05c;margin:0;color:var(--ink);background:#eff3f4;font:15px/1.63 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{width:min(100%,1510px);margin:auto;padding:18px clamp(12px,2.1vw,38px) 26px}header,.group,.arrows,.top,.strip,.param,.subhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.group{justify-content:flex-start}.brand{font-size:19px;font-weight:720;letter-spacing:-.5px}.brand small{color:var(--turq);font-size:13px;font-weight:700;letter-spacing:1.3px}.mark{width:35px;height:35px;display:block}.meta{font-size:13px;color:var(--secondary)}button,input,select{font:inherit}button,select{background:white;color:var(--ink);cursor:pointer;font-size:13px;border:1px solid var(--edge);border-radius:8px;padding:7px 11px;line-height:1.45}button:hover{border-color:var(--turq);color:var(--turq)}button:disabled{opacity:.38;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #2699e9;outline-offset:2px}nav{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:15px 0}nav button{background:transparent;border:1px solid transparent;color:#415869;font-size:14px;padding:10px 0;white-space:nowrap}nav button:hover{background:#fff;border-color:#dce5e8}nav button span{font-size:11px;opacity:.75;margin-right:6px}nav button[aria-current=page]{background:#173648;color:#fff;border-color:#173648;box-shadow:0 2px 6px #15314113}#picker{display:none}
 .layout{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(350px,1fr);gap:16px;align-items:start}.views{min-width:0}.stage,.sensor,.panel,.explain,.extra{border-radius:15px;overflow:hidden}.stage{position:relative;height:clamp(376px,50vh,615px);background:radial-gradient(ellipse at 48% 37%,#244054,#0d1c2b 82%);color:white}.top{position:absolute;top:12px;left:15px;right:13px;z-index:2;pointer-events:none;flex-wrap:wrap;align-items:start}.top small{font-size:12px;color:#bdd0db}.top strong{font-size:14px;font-weight:600}.top .group{gap:5px;pointer-events:auto}.stage button{background:#192f41d9;border-color:#476076;color:#eaf5f7;padding:6px 10px}.stage button:hover{background:#38566c}.stage button[aria-pressed=true]{background:#e5f6fa;color:#17364a}.legend{position:absolute;bottom:10px;left:16px;right:16px;display:flex;align-items:center;gap:14px;pointer-events:none;color:#deecf4;font-size:12px;flex-wrap:wrap}.legend span:before{content:"";vertical-align:middle;margin-right:6px;width:17px;height:3px;display:inline-block;background:var(--obs)}.legend .orange:before{background:var(--fit)}.legend .gold:before{background:#ffcf61;border-radius:50%;height:7px;width:7px}#view,#overlay{position:absolute;inset:0;width:100%;height:100%}#view canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view canvas:active{cursor:grabbing}#overlay{pointer-events:none}#axes{position:absolute;bottom:28px;right:13px;pointer-events:none}.sensors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.sensor{background:#112436;min-width:0;padding:11px 13px 10px;color:#ecf5fa}.sensor h3{font-size:13px;margin:0;font-weight:580}.sensor .subhead{flex-wrap:wrap;gap:3px}.sensor output{font-size:12px;color:#b2ccdb}.sensor canvas{width:100%;display:block;height:clamp(136px,18.7vh,232px);margin:4px 0;border-radius:7px}.sensor footer{font-size:12px;color:#bed2e1;min-height:19px}
@@ -211,10 +212,78 @@ main{max-width:1536px;padding-top:14px}
  #picker{display:block!important}
  #pick{width:100%}
 }
+#arithmetic{font-variant-numeric:tabular-nums;padding:7px 10px 8px;color:#0a6863;background:#edf7f7;border-radius:0 0 8px 8px;font-weight:600;font-size:13px;line-height:1.52;white-space:pre-line}
+#arithmetic,#micro{grid-column:1/-1}
+#transport #backFrame,#transport #forwardFrame{min-height:35px;min-width:35px;padding:0;font-size:20px}#transport #timeBar{height:28px}
+#runFilm,#filmSpeed{min-height:35px}
+#transport select,#timeBar,.stage,#steps,#routes,#micro{touch-action:manipulation}
+#timeBar{touch-action:pan-y}
+#micro button{min-width:29px;min-height:32px}
+#filmGuide #micro{margin-bottom:6px}
+@media(max-width:980px){
+ #lane button{min-height:34px}
+ #steps button,#routes button,#micro button,.top .group button,.arrows button,#actTune,#actFilm,#film button,#answers button{min-height:34px;min-width:28px}
+ #clock,#position{font-size:11px}#transport{gap:5px}
+ #routes,.arrows,#steps{flex-wrap:wrap}
+ #stepInfo{margin:0}
+ .top .group{max-width:100%}
+ .top button{padding:5px 7px}
+ #lane #pathName{min-height:32px}
+}
+@media(max-width:680px){
+ #tiers{display:none}#lane{margin-top:0}
+ #transport #backFrame,#transport #forwardFrame{min-width:36px;min-height:36px}
+ #transport #timeBar{height:34px;min-width:42px}
+ #transport{padding:6px 7px}
+ #film button{font-size:12px}
+ #film{display:flex;gap:4px;flex-wrap:wrap}
+ #pick,#actTune,#actFilm{min-height:36px}
+ .top{left:5px;right:5px;top:7px}
+ .top .group button{padding:6px 5px}
+ .stage{height:clamp(274px,74vw,395px)}
+ #steps{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #steps button{padding:6px 8px}#routes{display:flex;gap:4px}
+ #micro>div{display:grid;grid-auto-flow:column;grid-auto-columns:auto}
+ #micro button{padding:5px 2px;min-width:26px;font-size:12px}
+ .watching .sensors{gap:6px}
+ #research{display:flex;flex-direction:column}
+ .sensor footer{line-height:1.4}
+ #lane *{font-size:12px}
+ #look{font-size:16px}
+ #position{display:none}
+ #roll{display:none}
+ .watching .stage{min-height:270px}
+}
+@media(max-width:360px){
+ #micro>div{display:flex;flex-wrap:wrap}
+ #film button{padding:5px 4px}
+ #readingBtn{display:none}
+ #transport #filmSpeed{max-width:49px}
+ #transport #runFilm{padding:6px 5px}
+ .top .group{gap:3px}
+ .top .group button{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #lane,#tiers,#nav{display:none}
+ .watching .stage{min-height:235px;height:67svh}
+}
+#reviewBtn{font-weight:700;color:#056657;border-color:#a7d5c7;background:#e1f5ee}
+#recall{border:0;border-radius:18px;padding:clamp(18px,4vw,31px);width:min(515px,94vw);max-height:90svh;color:#15374a;box-shadow:0 30px 110px #00203336}
+#recall::backdrop{background:#0c2338b0;backdrop-filter:blur(7px)}
+.cardhead,#grade{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cardhead strong{font-size:13px;color:#087660}
+#prompt{font-size:clamp(18px,4.2vw,23px);line-height:1.58;margin:24px 0}
+#recall button{min-height:39px}#recall button.major{background:#077360;color:white;flex:1;border:0;font-weight:600}
+#reveal,#more{width:100%}
+#fact{background:#edf7f4;margin:15px 0;padding:14px 16px;border-radius:12px;line-height:1.7}
+#fact b{color:#0e6f60;display:block}#fact p{margin:0 0 8px}
+#showLesson{margin-top:12px;font-size:13px}
+#stat{font-size:12px;color:#546879;line-height:1.57;margin-top:14px}
+@media(max-width:680px){#levelBtn{display:none}#readingBtn{display:none}#reviewBtn{white-space:nowrap}header .group{flex-wrap:wrap}}
 </style></head><body>
 <main>
 <header><div class="group brand"><svg width="34" height="34" viewBox="0 0 36 36" class="mark" aria-hidden="true"><path d="M3 10 18 2 33 10 18 19Z" fill="#0b8873"/><path d="M3 13 17 21 17 35 3 27Z" fill="#1c465c"/><path d="M20 21 33 13 33 27 20 35Z" fill="#2794c0"/><circle cx="10" cy="23" r="3.7" fill="#eff3f4"/></svg>视觉几何实验室 <small>CV LAB</small></div>
-<div class="group"><span class="meta">合成教学</span><button id="mapBtn">目录与搜索</button><button id="readingBtn">看研究</button><button id="levelBtn">哪些能求</button><button id="guideBtn">排查手册</button><button id="refsBtn">来源</button></div></header>
+<div class="group"><span class="meta">合成教学</span><button id="mapBtn">目录与搜索</button><button id="readingBtn">看研究</button><button id="reviewBtn">自测</button><button id="levelBtn">哪些能求</button><button id="guideBtn">排查手册</button><button id="refsBtn">来源</button></div></header>
 <div id="lane"><div id="prior"></div><button id="pathName"></button><div id="nextHop"></div></div>
 <div id="tiers" aria-label="选择课程层次"></div><nav aria-label="实验选择" id="nav"></nav><div id="picker"><select id="pick" aria-label="切换实验"></select></div>
 <section class="layout">
@@ -237,7 +306,7 @@ main{max-width:1536px;padding-top:14px}
 </div>
 <aside class="panel"><div class="strip"><div class="eyebrow" id="which"></div><button class="textbtn" id="reset">重置 ↺</button></div>
 <section class="heading"><h1 id="title"></h1><div id="lessonModes" hidden><button id="actFilm">原理动画</button><button id="actTune">自由调参</button></div><p id="intro"></p><div id="try" class="instruction"></div></section>
-<section id="filmGuide" hidden><div id="stepInfo"><strong id="stepName"></strong><div id="stepWhy"></div></div><div id="rule"></div><div id="steps"></div><div id="micro" hidden><b></b><div></div></div><div id="routes"></div></section><section id="settings"><div id="lensTabs" hidden><div><button id="wave">光为何转弯</button><button id="physical">直线为何弯</button><button id="empirical">调系数</button></div><button id="traceLight">▶ 跟着光走</button></div><div id="ident" hidden><div id="cues"></div><div id="coef"></div></div><div id="sliders"></div><div id="samples"></div><button type="button" id="rectify" hidden aria-pressed="false">用已知角度校正</button></section>
+<section id="filmGuide" hidden><div id="stepInfo"><strong id="stepName"></strong><div id="stepWhy"></div></div><div id="rule"></div><div id="arithmetic" hidden></div><div id="steps"></div><div id="micro" hidden><b></b><div></div></div><div id="routes"></div></section><section id="settings"><div id="lensTabs" hidden><div><button id="wave">光为何转弯</button><button id="physical">直线为何弯</button><button id="empirical">调系数</button></div><button id="traceLight">▶ 跟着光走</button></div><div id="ident" hidden><div id="cues"></div><div id="coef"></div></div><div id="sliders"></div><div id="samples"></div><button type="button" id="rectify" hidden aria-pressed="false">用已知角度校正</button></section>
 <div id="metrics"><div class="values"><div><span id="n0"></span><strong id="v0"></strong></div><div><span id="n1"></span><strong id="v1"></strong></div></div><div id="glassReading" hidden></div><details id="numerics"><summary>读数说明</summary><div class="read" id="result"></div></details></div>
 <div class="arrows"><button id="prev">← 上一节</button><button class="next" id="next">下一节 →</button></div>
 </aside></section>
@@ -255,7 +324,7 @@ main{max-width:1536px;padding-top:14px}
 <section id="paperShelf" class="extra"><div class="researchHead"><h2>研究进展</h2><span>截至 2026.12.26　·　仅适用于原文的评测设置</span></div><div id="research"></div><div id="related"><b>相关实验</b><div id="seealso"></div></div></section>
 <details class="extra" id="map"><summary>课程地图　从像素、相机到手物接触</summary>
 <div id="roads" aria-label="选学习路线"></div><div id="road"></div><div class="find"><input type="search" id="look" placeholder="输入现象或术语，例如 模糊、焦距、BA" aria-label="按关键词找课程"><output id="matches"></output></div>
-<p id="mapGuide">每一节都可以拖动三维图转动观察视角。只有改变参数，场内的相机和观测才会改变。点播放，或拖动时间轴。切换下方条件对比不同情况。蓝色表示参考，橙色多表示候选。以各图图注为准。</p><div id="jumpgrid"></div></details><details class="extra" id="levels"><summary>核验清单　哪些量能从 RGB 求出，哪些信息还得另找？</summary>
+<p id="mapGuide">先预测，拖动画面验证，再切到一个反例。每节口诀为本课程编写，和成立条件一起记。自测用另一组条件检验迁移。</p><div id="jumpgrid"></div></details><details class="extra" id="levels"><summary>核验清单　哪些量能从 RGB 求出，哪些信息还得另找？</summary>
 <p>先明确可用的输入。照片里的距离单位是像素。写着毫米的网格、有刻度的标定板、相机间的实测距离、公制追踪和接触面偏置，都是图像之外的信息。看到模型输出了毫米值，还要问它的尺度来自哪里。</p>
 <h2>把问题分成三个层次</h2>
 <table id="modes"><thead><tr><th>你想知道的量</th><th>图像能提供的证据</th><th>还要满足什么条件</th><th>验证</th></tr></thead><tbody>
@@ -323,4 +392,11 @@ main{max-width:1536px;padding-top:14px}
 </div></details>
 <footer>全部实验使用合成数据 · 计算在浏览器内完成　<a href="https://github.com/AIRJASON50/vision-geometry-lab">源代码</a></footer>
 </main>
+<dialog id="recall" aria-labelledby="cardTitle">
+<div class="cardhead"><strong id="cardTitle"></strong><button id="finishRecall" aria-label="退出自测">关闭</button></div>
+<h2 id="prompt"></h2><div id="fact" hidden><p id="derivation"></p><b id="cue"></b><button id="showLesson">回实验看 →</button></div>
+<button class="major" id="reveal">看答案与推导</button>
+<div id="grade" hidden><button id="again">再练一次</button><button class="major" id="later"></button></div>
+<button class="major" id="more" hidden>再来一组</button><div id="stat"></div>
+</dialog>
 <script>/*APP*/</script></body></html>

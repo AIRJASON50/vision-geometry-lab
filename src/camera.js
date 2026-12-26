@@ -68,6 +68,14 @@ function drawCamera(s,fields,phase=5){
  const blur=2*r*Math.abs(1-pos/focus)
  if(!cutaway){
   housing(split)
+  if(split>.14){
+   const c=P(48,0,0)
+   box(level,P(50,0,0),4,41,53,dark);box(level,c,.7,24,36,'#44b9cb')
+   for(let i=-15;i<=15;i+=3)line([P(47,-12,i),P(47,12,i)],A,.6)
+   for(let y=-12;y<=12;y+=3)line([P(47,y,-18),P(47,y,18)],A,.62)
+   label(c,'感光芯片',A,12,36)
+   line([P(-22*split,56*split,0),c,P(50,30*split,-80*split)],N,.86,4)
+  }
   label(P(-17-22*split,20+56*split,10),'镜头',A,-14,-28)
   label(P(43,38+30*split,31-80*split),'机身',W,13,-39)
   label(P(29,44+30*split,50-80*split),'快门按钮',Y,14,30)
@@ -114,7 +122,7 @@ function drawCamera(s,fields,phase=5){
  }
  fields('光束会聚处',mm(focus),'芯片离镜片',mm(pos),'会聚处到感光面的距离为 '+mm(Math.abs(focus-pos))+'。理想几何光斑直径 '+mm(blur)+'。')
  insideCamera(eye(P(pos-27,0,0),P(pos,0,0),0,431),'看感光面')
- setViews(P(-25-(s.range-144)*.45,0,0),388+(s.range-144)*1.35,P(35,0,0),[-.64,.29,1],190,[-.7,.25,1],1.61)
+ setViews(P(-25-(s.range-144)*.45,0,0),343+(s.range-144)*1.35,P(35,0,0),[-.64,.29,1],190,[-.7,.25,1],1.51)
 }
 export const camera={
  id:'camera',nav:'拆开相机',title:'相机里面有什么？',
@@ -129,6 +137,7 @@ export const camera={
 }
 const cameraFilm={
  steps:['看外观','打开光圈','光线会合','上下颠倒','移动芯片'],
+ samples:()=>({name:'观察位置',positions:[['外观',0,0],['拆解',0,.98],['光路',2,.985],['倒像',3,.998],['光斑',4,.6]]}),
  variants:['合焦','失焦','失焦＋小光圈'],
  draw({j,u,t,variant,fields}){
    const a=variant===2?7:28,h=variant?10:0
