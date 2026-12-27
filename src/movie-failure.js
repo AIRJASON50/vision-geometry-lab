@@ -122,7 +122,7 @@ function what({j,u,variant:v,fields}){
  return ['物宽和深度一起缩小，左眼看到的宽度始终是 100 像素。',
   '连眼距也按比例改变，两眼的画面都能保持不变。',
   '眼距一确定就能算出物宽。焦距和深度仍能一起变。',
-  ['试着改焦距，橙色视场框就会偏离标定的蓝框。','移远同样的距离，第一张图相同的两组解，第二张宽度会不同。',
+  ['下图的宽和视差都没变。看上图光心前的小框，候选焦距和标定值 500 px 有差。','移远同样的距离，第一张图相同的两组解，第二张宽度会不同。',
    '指尖停在已知深度，图像吻合的橙面却能穿过它。','再拍一次相同画面，每一个候选仍能通过。'][v],
   ['用标定焦距锁定比例，橙面只能落在 500 毫米处。','用两张图的宽度比求深度，再反求焦距。',
    '已知接触深度固定了平面的位置，再由图宽反求焦距。','重复方程没能排除多解，焦距和深度还能一起变。'][v]][j]
@@ -165,7 +165,7 @@ function stepPath(path,u){
  const t=smooth((u-times[i])/(times[i+1]-times[i]))
  return [...path.slice(0,i+1),path[i].map((a,k)=>mix(a,path[i+1][k],t))]
 }
-function valley({j,u,variant:v,fields}){
+function valley({j,u,variant:v,fields,math}){
  const strength=j<2?0:j===2?smooth(u):1
  const start=descend([625,430],v,0),val=start.at(-1)[0]
  const probe=u<.46?mix(val,380,smooth(u/.46)):mix(380,600,smooth((u-.46)/.54))
@@ -233,6 +233,8 @@ function valley({j,u,variant:v,fields}){
  if(j>=2&&v===2)g.dot(profile((prior-340)/320,strength),R,3)
  if(j<2)g.text([0,14],'整条蓝线同样好',A)
  const cue=['标定焦距 500 px','接触深度 500 mm','误报的接触深度 560 mm','移远 150 mm 后的图宽'][v]
+ const [observed,added]=residuals(f,z,v,strength).map(row=>row[0])
+ math('图宽误差 '+n(observed,2)+' px　新约束折算 '+n(added||0,2)+' px　合计 √(两项平方和)')
  fields('合计残差',n(total,3),'深度偏差',sg(z-500,2)+' mm',
   '焦距 '+px(f,2)+'，图宽 '+px(w,2)+'。'+(j<2?'只拟合第一张图。':'加入'+cue+'。'+
   (v===3?'两次图宽误差等权。':'先验差 '+(v===0?'3 px':'3 mm')+' 相当于图宽差 1 px。'))+
@@ -245,13 +247,13 @@ function valley({j,u,variant:v,fields}){
    '已知指尖碰在 500 毫米处，其他深度就要付出代价。',
    '指尖深度多报 60 毫米，最低点也被拉离了金色真值。',
    '两组解移远 150 毫米后，图宽不再相同，谷底被抬起。'][v],
-  v===2?'求解器又得到零残差，深度却错了 60 毫米。留出图仍有偏差。':
+  v===2?'拟合误差为零，深度却错了 60 mm。留出误差要和同条件的重复测量波动比，不能只看一个像素阈值。':
   '从错开 100 毫米的解重新下坡，这次留出图也对齐了。'][j]
 }
 
 // Calibration uses only the first 100 draws at 350 mm. During the trip,
 // keep the first held-out disparity error fixed so the two rays move smoothly.
-function verify({s,j,u,variant:v,fields}){
+function verify({s,j,u,variant:v,fields,math,numbers}){
  const [bias,sd]=[[1.5,.1],[0,1.2],[-1.5,.1]][v],far=s.far??900
  const [training,held]=depthTrials(far,bias,sd)
  const calibrated=350/mean(training)
@@ -259,9 +261,17 @@ function verify({s,j,u,variant:v,fields}){
  const travel=j<3?0:j===3?r:1,z=mix(350,far,travel)
  const count=j===0||j===3?1:j===1||j===4?1+Math.floor(99*u):100
  const firstError=F*B/held[0]-F*B/far
+ const nearD=F*B/350,nowD=F*B/z
+ if(j>=2)math('视差 '+n(nearD,1)+' → '+n(nowD,1)+' px　'+(bias?'固定偏差':'抖动标准差')+'占比 '+n(100*Math.abs(bias||sd)/nearD,1)+'% → '+n(100*Math.abs(bias||sd)/nowD,1)+'%')
  const raw=j===3?[F*B/(F*B/z+firstError)]:(j<3?training:held).slice(0,count)
  const e=raw.map(a=>k*a-z),avg=mean(e),dev=Math.sqrt(mean(e.map(x=>(x-avg)**2)))
  const p95=e.map(Math.abs).sort((a,b)=>a-b)[Math.ceil(.95*count)-1]
+ if(j===4&&count>1)numbers('平均偏差和 P95 分别看什么？',(say,grid,jump)=>{
+  say('平均偏差保留正负号，能发现整体偏近还是偏远。P95 先取绝对值，再从小到大排，关注较大的错误。')
+  const rank=Math.ceil(.95*count)
+  say('当下共 '+count+' 次。第 '+rank+' 小的误差是 '+mm(p95,2)+'，有至少 95% 的误差不超过它。')
+  jump([['第 10 次',9/99],['第 50 次',49/99],['全部 100 次',1]])
+ })
  const near=P(-46,0,-350),end=P(62,0,-far),pt=near.clone().lerp(end,travel)
  const left=eye(),right=eye(P(B*k,0,0)),last=pt.clone().multiplyScalar(1+e.at(-1)/z)
  const reconstructed=pt.clone().multiplyScalar(1+avg/z)
@@ -341,7 +351,7 @@ function verify({s,j,u,variant:v,fields}){
   v===1?'近处重复一百次，观察单次误差围绕平均值散开。':'一百次结果挤在一起，却集体偏离了量具的蓝线。',
   '只调采用的眼距，让近处平均值回到蓝线。远处数据没有参与。',
   v===1?'把标记移远，同样的视差抖动会对应更大的深度变化。':'眼距保持不动。标记移远后，固定视差偏差占比越来越大。',
-  v===1?'在留出位置重测。平均值接近零也可能伴随很大的单次误差。':'远处重复一百次，近处抵消的两种误差又显现出来。'][j]
+  v===1?'在留出位置重测。平均值接近零也可能伴随很大的单次误差。':'同样偏 1.5 px，远处占比更大。近处调好的眼距补不回来。'][j]
 }
 
 // Compare unordered front corners. A changing local name is not an image

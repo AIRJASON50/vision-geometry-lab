@@ -14,7 +14,7 @@ import {modules as lens} from './vision.js'
 import {modules as solves} from './calib.js'
 import {modules as timing} from './handeye.js'
 import {modules as fail} from './failures.js'
-import {quiz,related} from './quiz.js'
+import {quiz,related,transfer} from './quiz.js'
 import {insideCamera,$,P,rad,F,Fy,B,A,O,Y,W,R,N,n,sg,eye,line,dot,beam,label,resetScene,table,rig,screenGrid,board,block,hand,setViews,viewMode,trackFocus,paint,resize} from './scene.js'
 import {lessons} from './chapters.js'
 import {panel,outline,strip} from './plot.js'
@@ -155,7 +155,7 @@ function sync(){
  if(Math.abs(v)>1){let b=p.clone().add(P(0,37,0)),a=b.clone().add(P(v/6,0,0));beam(b,a,Y,1.1);for(let y of [5,-5])beam(a,a.clone().add(P(-Math.sign(v)*8,y,0)),Y,1)}
  const h=panel(0,'头显 · 局部投影','v = '+sg(v,0)+' mm/s','橙圈取自另一个时刻。蓝点为当前实际接触点。',C+34,D+42,454,141)
  h.grid();outline(h,c,p,A,null,tip);outline(h,c,p,O,null,tt)
- const a=panel(1,'沿运动方向切开','Δt = '+sg(s.dt,0)+' ms','正值表示指尖与物体分离，负值表示穿入。',gap/2,0,Math.max(102,Math.abs(gap)+85),72)
+ const a=panel(1,'沿运动方向切开','Δt = '+sg(s.dt,1)+' ms','正值表示指尖与物体分离，负值表示穿入。',gap/2,0,Math.max(102,Math.abs(gap)+85),72)
  strip(a,gap)
  fields('指尖横向偏差',signed(gap,2),'接触状态',Math.abs(gap)<.005?'接触':gap>0?'悬空':'穿入',moving?'往返演示。橙色指尖和方柱使用不同的时间戳。':(v===0?'静止时仅靠这张画面，无法判定是否有延迟。':'手部记录相对画面'+(delay>0?'滞后 ':delay<0?'超前 ':'同步 ')+n(Math.abs(s.dt),0)+' ms，指尖'+(Math.abs(gap)<.005?'与物体刚好接触。':gap>0?'离开了表面。':'落到了物体内部。')))
  insideCamera(c,"头显");setViews(P(74,-35,-510),700,tip,[-.19,.94,.64],210)
@@ -206,14 +206,14 @@ function calibrate(){
  for(let j=0;j<9;j++){
   let r=cams[1].pix(truth[j]),u=mid.pix(fit[j]);h.line(r,u,N,1.1);h.dot(r,A,3.6);h.dot(u,O,5.6,false)
  }
- const g=panel(1,'三帧各自的重投影误差','均方根 · px','各帧使用同一批空间点。误差按二维像素距离计算。',0,0,310,165)
+ const g=panel(1,'三帧各自的重投影误差','均方根 · px','每帧 9 点。三柱分别平方，取平均再开根号，得到 27 处的均方根。',0,0,310,165)
  const den=Math.max(10,...parts)
  g.line([-145,47],[145,47],N)
  for(let j=0;j<3;j++){
    let x=(j-1)*102,b=47-parts[j]/den*97
    g.rect(x-19,b,x+19,47,O,1,'#d28444');g.text([x,b],n(parts[j],2),W,-13);g.text([x,66],['首帧','中间帧','末帧'][j],N,2)
  }
- fields('求得的中间帧偏角',sg(theta,2)+'°','三帧合计误差',n(rms,2)+' px',['当前的估计同时包含相机朝向误差和静态点位置误差。','只移动三维点去匹配中间图。检查首尾两帧的误差，评估这次修改。','固定了首尾相机和三帧的光心。无噪声模拟中，可以把偏角和各点位置一起恢复。'][s.mode])
+ fields('求得的中间帧偏角',sg(theta,2)+'°','全部 27 点均方根',n(rms,2)+' px',['当前的估计同时包含相机朝向误差和静态点位置误差。','只移动三维点去匹配中间图。检查首尾两帧的误差，评估这次修改。','固定了首尾相机和三帧的光心。无噪声模拟中，可以把偏角和各点位置一起恢复。'][s.mode])
  insideCamera(cams[1],"中间帧参考相机");setViews(P(0,0,-260),1000,truth[4],[.56,.64,.99],596)
 }
 const renderers=[rays,()=>optics(false),()=>optics(true),depth,world,wrist,sync,touch,calibrate]
@@ -269,7 +269,9 @@ function refresh(reset=false){
  resetScene();unproject=null
  if(player.active())player.draw(s,fields,drawWith)
  else renderers[i]();
- if(reset)viewMode('orbit');else{trackFocus();paint()}
+ if(reset)viewMode('orbit')
+ else if(lessons[i].id==='camera'&&player.active()&&Number($('timeBar').value)<800&&$('into').getAttribute('aria-pressed')==='true')viewMode('across')
+ else{trackFocus();paint()}
 }
 function controls(){
  const l=lessons[i];$('ident').hidden=l.id!=='what'
@@ -356,7 +358,7 @@ function select(j,go=false){
   }
   $('samples').appendChild(b)
  })
- $('into').textContent=a.six?'进镜头':waveActive()?'正视':glassActive()?'感光面':i===5?'腕机内':i===3?'右眼内':i===7?'左眼内':'镜头内';$('a0').style.cursor=i===0?'crosshair':'default'
+ $('into').textContent=a.id==='camera'?'看倒像':a.six?'进镜头':waveActive()?'正视':glassActive()?'感光面':i===5?'腕机内':i===3?'右眼内':i===7?'左眼内':'镜头内';$('a0').style.cursor=i===0?'crosshair':'default'
  $('prev').disabled=step(i)===0;$('next').textContent=waveActive()?'再看直线为何弯 →':step(i)===order.length-1?'核验清单 →':'下一节　'+lessons[order[step(i)+1]].nav+' →'
  player.load(a.id,requestedTune);controls();requestedTune=false;resize();refresh(true);if(go)window.scrollTo(0,0)
 }
@@ -364,12 +366,31 @@ function quizCard(id){
  let q=waveActive()?['光在玻璃里变慢，一定会转向吗？','一定','不一定',2,'垂直入射时，各处同时减速，光继续直行。']:quiz[id];$('test').hidden=!q;$('sources').hidden=false;$('sources').textContent='延伸阅读'
  for(let [title,url] of related(id)){let a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blank';a.rel='noreferrer';$('sources').append(a)}
  if(!q)return
- $('answer').hidden=true;$('question').textContent=q[0];$('answers').replaceChildren()
- for(let j of [1,2]){
-  const b=document.createElement('button');b.textContent=q[j]
-  b.onclick=()=>{for(let a of $('answers').children)a.className='';b.className=j===q[3]?'good':'bad';$('answer').hidden=false;$('answer').textContent=(j===q[3]?'判断正确。':'再想一步。')+q[4]}
-  $('answers').append(b)
+ const first=q,more=transfer[id],challenge=$('challenge')
+ function ask(item){
+  $('test').querySelector('b').textContent=item===first?'先猜再试':'换个条件'
+  $('answer').hidden=challenge.hidden=true
+  $('question').textContent=item[0]
+  $('answers').replaceChildren()
+  for(const j of [1,2]){
+   const b=document.createElement('button')
+   b.textContent=item[j]
+   b.onclick=()=>{
+    for(const a of $('answers').children)a.className=''
+    const correct=j===item[3]
+    b.className=correct?'good':'bad'
+    $('answer').hidden=false
+    $('answer').textContent=(correct?'判断正确。':'再想一步。')+item[4]
+    if(more){
+     challenge.hidden=false
+     challenge.textContent=item===first?'换个条件再算':'回到原题'
+     challenge.onclick=()=>{ask(item===first?more:first);$('answers').firstChild.focus()}
+    }
+   }
+   $('answers').append(b)
+  }
  }
+ ask(first)
 }
 tiers.forEach(([title,subtitle,ids],j)=>{
  const t=document.createElement('button');t.innerHTML='<b>0'+(j+1)+'</b>'+title+'<small>'+subtitle+'</small>'
@@ -415,11 +436,21 @@ $('a0').onclick=e=>{
  if(u<-.5||u>767.5||v<-.5||v>575.5)return
  s.u=Math.max(0,Math.min(767,Math.round(u)));s.v=Math.max(0,Math.min(575,Math.round(v)));controls();refresh()
 }
+// The assembled housing blocks the sensor. Jump to the exposed, illuminated
+// sensor for this view and return to the optical cross-section on rewind.
+$('into').addEventListener('click',()=>{
+ if(lessons[i].id==='camera'&&player.active()){
+  if(Number($('timeBar').value)<800)player.seek(.8)
+  viewMode('into')
+ }
+})
 const initial=()=>{
+ const at=new URLSearchParams(location.search).get('at')
  const sub=new URLSearchParams(location.search).get('demo')
  if(!location.hash&&(sub==='wave'||sub==='radial')){lessons[2]=sub==='wave'?waveLesson:radialLesson;select(2);return}
  const v=byId(location.hash.slice(1));if(v===2)lessons[2]=glassLesson
  select(v>=0?v:byId('camera'))
+ if(v>=0&&at&&/^(?:100|\d{1,2})(?:\.\d+)?$/.test(at))player.seek(Number(at)/100)
 }
 choices.forEach((label,k)=>{
  const b=document.createElement('button');b.textContent=label;b.id='cue'+k;b.onclick=()=>{s.mask^=1<<k;controls();refresh()};$('cues').append(b)

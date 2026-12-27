@@ -162,9 +162,9 @@ const cloud={
  todo:'试「白色竖带」看无纹理区域。再比较「单帧」和「再拍一帧」，转到俯视看后墙。最后改估计基线，观察两层点云的距离。',
  params:[['x','前板左右移动',-64,64,4,0,'mm'],['blank','无纹理带宽',0,160,8,48,'mm'],['assume','估计基线',48,80,1,64,'mm'],['frames','合并帧数',1,2,1,1,'帧']],
  presets:[['单帧',clear],['白色竖带',{...clear,blank:120}],['再拍一帧',{...clear,frames:2}],['比例偏大',{...clear,frames:2,assume:76}]],initial:{},
- formula:'d = u左 − u右　 Z = fx B / d<br>P世界 = R (Z K⁻¹ p左) + t',
+ formula:'d = u左 − u右　 Z = fx B / d<br>P世界 = Rᵀ (Z K⁻¹ p左) + C',
  math:'在校正图中央每隔 6 px 采样，共 108 × 60 点，fx = 480 px。同行试移 1 至 22 格，累加 3 × 3 亮度绝对差。本例无噪声，只收差值和为零的匹配。横向无纹理、次佳太接近或反向找不回原点都留空，边界仍可能误配。',
- why:'遮挡边界可能只有一眼可见，纯色块又有多个相似答案。第二帧整对相机向左移 96 mm，按已知位姿将两帧点放进同一世界坐标系，在 4 mm 立方格内取平均。换视角能补部分遮挡，未必能补纯色区。',
+ why:'遮挡边界可能只有一眼可见，纯色块又有多个相似答案。R 从世界转到左眼，C 是左眼光心的世界坐标。第二帧整对相机向左移 96 mm，按已知位姿将两帧点放进同一世界坐标系，在 4 mm 立方格内取平均。换视角能补部分遮挡，未必能补纯色区。',
  how:'这里用合成图做小窗口匹配。FoundationStereo 用学习到的特征从校正左右图估计视差，毫米尺度仍依赖内参与基线。单目先验从一幅图推测深度，有些模型也能预测公制值，但缺少这对相机的几何测量，需要独立验尺。',
  draw(s,fields){
    const voxels=new Map(),first=reconstruct(0,s,voxels)
@@ -223,6 +223,12 @@ function warp(x,y,k,p,q){
  const r=x*x+y*y,m=1+k*r
  return [x*m+2*p*x*y+q*(r+2*x*x),y*m+p*(r+2*y*y)+2*q*x*y]
 }
+export function warpJacobian(x,y,k,p,q){
+   const xx=1+k*(3*x*x+y*y)+2*p*y+6*q*x
+   const xy=2*k*x*y+2*p*x+2*q*y
+   const yy=1+k*(x*x+3*y*y)+6*p*y+2*q*x
+   return [xx,xy,yy]
+}
 function unwarp(u,v,k,p,q,trace){
  let x=u,y=v
  for(let i=0;i<=12;i++){
@@ -230,9 +236,7 @@ function unwarp(u,v,k,p,q,trace){
    const [a,b]=warp(x,y,k,p,q),dx=a-u,dy=b-v
    if(Math.hypot(dx,dy)<1e-11)return [x,y,i]
    // Solve J Δ = warp(x,y) − (u,v). J is symmetric for this model.
-   const xx=1+k*(3*x*x+y*y)+2*p*y+6*q*x
-   const xy=2*k*x*y+2*p*x+2*q*y
-   const yy=1+k*(x*x+3*y*y)+6*p*y+2*q*x
+   const [xx,xy,yy]=warpJacobian(x,y,k,p,q)
    const det=xx*yy-xy*xy
    if(!Number.isFinite(det)||Math.abs(det)<1e-10)break
    x-=(yy*dx-xy*dy)/det;y-=(xx*dy-xy*dx)/det

@@ -348,6 +348,7 @@ function contour(s,fields){
  fields('估计横移',mm(fit),'留出角点 RMS',px(rms),'已更新 '+(path.length-1)+' 步。'+note)
  insideCamera(c,'拟合机位 · 橙框为当前估计')
  setViews(P(-45,0,-225),880,center,[.78,.42,1],367,[.43,.23,1])
+ return {check,truth,estimate,rms}
 }
 
 export const modules=[

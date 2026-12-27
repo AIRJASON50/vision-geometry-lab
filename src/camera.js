@@ -121,8 +121,8 @@ function drawCamera(s,fields,phase=5){
     if(phase>=4){h.line([0,center.y],[0,-center.y],steel,2);h.dot([0,center.y],red,Math.max(2,blur*.5*h.s))}
  }
  fields('光束会聚处',mm(focus),'芯片离镜片',mm(pos),'会聚处到感光面的距离为 '+mm(Math.abs(focus-pos))+'。理想几何光斑直径 '+mm(blur)+'。')
- insideCamera(eye(P(pos-27,0,0),P(pos,0,0),0,431),'看感光面')
- setViews(P(-25-(s.range-144)*.45,0,0),343+(s.range-144)*1.35,P(35,0,0),[-.64,.29,1],190,[-.7,.25,1],1.51)
+ insideCamera(eye(P(pos-27,0,0),P(pos,0,0),0,431),'芯片正面 · 上红下黄')
+ setViews(P(-25-(s.range-144)*.45,0,0),343+(s.range-144)*1.35,P(35,0,0),[-.64,.29,1],190,[-.7,.25,1],1.51,[0,0,1])
 }
 export const camera={
  id:'camera',nav:'拆开相机',title:'相机里面有什么？',
@@ -143,7 +143,7 @@ const cameraFilm={
    const a=variant===2?7:28,h=variant?10:0
    const shift=j===4?(variant===0?8*Math.sin(Math.PI*u):h*ease(u)):0
    drawCamera({range:144,ap:j===1?4+(a-4)*ease(u):a,shift},fields,j+u)
-   return ['机身装着芯片，前面的镜头负责收光。看它们怎样分开。','黄点的光向四周散开，只有穿过光圈的一部分进入镜头。','镜片改变光的方向。来自同一物点的光在镜后 48 mm 处相遇。','上端的光落在下方，下端的光落在上方。芯片先接到倒像。',variant===0?'芯片离开焦面，光点散开。回到焦面，又聚在一起。':variant===1?'芯片后移 10 mm，同一个点铺开成一片，图像变糊。':'同样失焦，缩小光圈后光斑变小，进光量也减少。'][j]
+   return ['机身装着芯片，前面的镜头负责收光。看它们怎样分开。','黄点的光向四周散开，只有穿过光圈的一部分进入镜头。','镜片改变光的方向。来自同一物点的光在镜后 48 mm 处相遇。','上端的光落在下方，下端的光落在上方。芯片先接到倒像。',variant===0?'光束交叉后上下倒置。芯片离开焦面时，光点会散开。':variant===1?'芯片后移 10 mm，同一个点铺开成一片，图像变糊。':'同样失焦，缩小光圈后光斑变小，进光量也减少。'][j]
  }
 }
 export const beginner=[camera,pixel]

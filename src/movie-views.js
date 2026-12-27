@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {P,A,O,Y,W,R,N,rad,n,sg,eye,modeledCamera,rig,ax,block,board,dot,line,beam,label,insideCamera,setViews} from './scene.js'
 import {panel,outline} from './plot.js'
-import {geometry,triangulate,warp,unwarp,patchCost,reconstruct,raster,palette,nx,ny,step,fx,base as baseline,U,V,cloudEye} from './vision.js'
+import {geometry,triangulate,warp,warpJacobian,unwarp,patchCost,reconstruct,raster,palette,nx,ny,step,fx,base as baseline,U,V,cloudEye} from './vision.js'
 
 const C=383.5,D=287.5,mm=(x,d=1)=>n(x,d)+' mm',px=(x,d=1)=>n(x,d)+' px'
 const mix=(a,b,t)=>a+(b-a)*t
@@ -31,7 +31,8 @@ const faceCenter=p=>p.clone().addScaledVector(forward,19.95)
 const extrinsic={
  steps:['移动光心','转向近点','绕光轴转','沿新轴量','反用变换'],
  variants:['向右移','向上移','向后退'],
- draw({j,u,variant,fields}){
+ draw({j,u,variant,fields,math,numbers}){
+  if(j>=3)math('若相机坐标 = R × 世界坐标 + t，先减 t，再反转方向。Rᵀ 是把旋转矩阵行列互换，刚好会转回去。')
   const near=P(-32,40,-380),far=P(115,76,-660)
   const offset=[P(65,0,0),P(0,65,0),P(0,0,70)][variant]
   const stage=(i,t)=>j>i?1:j===i?t:0
@@ -42,6 +43,18 @@ const extrinsic={
    return modeledCamera(pos,q)
   }
   const f=ease(u),cam=at(f),start=at(0),id=new T.Quaternion()
+  numbers('看 R 的三行，试着转回去',(say,grid)=>{
+   const cameraAxes=[P(1,0,0),P(0,-1,0),P(0,0,-1)].map(a=>a.applyQuaternion(cam.q))
+   const t=cameraAxes.map(a=>-a.dot(cam.pos))
+   const vec=a=>a.map(v=>n(v,2)).join(', ')
+   say('R 是一张 3 × 3 的数表。每行写一根相机轴在世界里的方向。每列读下来，就成了 Rᵀ 的一行。最后一列是额外的平移 t，单位 mm。')
+   grid([['相机轴','世界 X','世界 Y','世界 Z','t'],...cameraAxes.map((a,i)=>[['右','下','前'][i],...a.toArray().map(v=>n(v,2)),n(t[i],1)])])
+   say('换回去时，把每个相机读数乘上它的轴方向，再相加。这三根轴互相垂直、长度都是 1，刚好能拼回原向量。取世界 X 分量时，读的就是表格的 X 列。三列依次拿来当行，这就是转置。')
+   say('把相机光心 (0, 0, 0) 转回世界，先减 t，再用 Rᵀ。世界 X 就用第一列分别乘 −t 的三个数，再相加。')
+   say('X ≈ '+cameraAxes.map((a,i)=>n(a.x,2)+'×('+n(-t[i],1)+')').join(' + ')+' ≈ '+mm(cam.pos.x))
+   say('射线只需转方向。把相机方向乘 Rᵀ，射线从世界光心 C 出发。平移量不加在方向上。')
+   say('世界里的光心 = ('+vec(cam.pos.toArray())+') mm。为便于读图，显示数字做了舍入。')
+  })
   const local=cam.local(far),z=-local.z,uv=cam.pix(far)
   const wrong=modeledCamera(cam.local(P()),cam.inv),bad=wrong.pix(far)
   const nearUV=cam.pix(near),marks=[[near,Y],[far,A]]
@@ -127,7 +140,7 @@ const extrinsic={
    }
    if(end.distanceTo(far)>15)line([end,far],O,.7,5)
    fields('近点投影误差',px(gap(nearUV,wrong.pix(near))),'远点投影误差',px(gap(uv,bad)),
-    '世界到相机的平移列 t = −RᵀC。把 t 当作光心、Rᵀ 当作朝向，镜头就放错了位置。')
+    '世界到相机的平移列 t = −RC。橙色镜头在绘图坐标中把位姿变换方向用反了。')
   }
   insideCamera(cam,'真实镜头 · 两块方柱固定')
   setViews(P(18,25,-315),1120,j===3?axis:cam.pos,[.96,.42,.53],506,[.51,.24,1])
@@ -146,7 +159,7 @@ const extrinsic={
 const optics2={
  steps:['投到像面','裁掉左上','重排像素','还原方向','投回棋盘'],
  variants:['裁后缩小','只压横向','漏减裁边','忽略畸变'],
- draw({j,u,variant,s,fields}){
+ draw({j,u,variant,s,fields,math,numbers}){
   const cam=eye(P(),null,0,s.f),z=188,target=P(240,-180,-500)
   const coeff=[-.22,.035,-.0175],f=ease(u)
   const L=2*Math.round((s.crop||160)/2*(j===0?0:j===1?f:1)),H=L/2
@@ -154,6 +167,10 @@ const optics2={
   const w=(768-L)*sx,h=(576-H)*sy,fx=cam.f*sx,fy=cam.fy*sy
   const roi=([x,y])=>[(x-L+.5)*sx-.5,(y-H+.5)*sy-.5]
   const [cx,cy]=roi([C,D])
+  if(j===1)math('横向主点随左边界移动　'+C+' − '+L+' = '+n(C-L,1)+' px')
+  if(j===2){
+   math('主点 ≈ ('+n(C-L,1)+' + ½) × '+n(sx,3)+' − ½ ≈ '+n(cx,2)+' px')
+  }
   const wrong=variant===2&&j>=3,skip=variant===3&&j>=3
   const ox=wrong?cx+sx*L:cx,oy=wrong?cy+sy*H:cy
   const fov=(Math.atan((cx+.5)/fx)+Math.atan((w-cx-.5)/fx))/rad
@@ -173,6 +190,25 @@ const optics2={
    return {xd,yd,k,curr,ok:!!solution}
   }
   const {xd,yd,k,curr,ok}=invert(m)
+  if(j>=3&&!skip)numbers('怎样把弯曲的像点还原？',(say,grid)=>{
+   const trace=[]
+   unwarp(xd,yd,...coeff,trace)
+   say('先把有畸变的方向当作猜测。让猜测经过镜头模型，看它离实测像素多远。根据水平、竖直各动一点产生的变化，反算一次修正，再重复。')
+   grid([['猜测','方向 x','方向 y','偏差 px'],...trace.map(([x,y],i)=>{
+    const [a,b]=warp(x,y,...coeff)
+    return [String(i),n(x,4),n(y,4),n(Math.hypot((a-xd)*fx,(b-yd)*fy),4)]
+   })])
+   if(trace.length>1){
+    const [x,y]=trace[0],[a,b]=warp(x,y,...coeff)
+    const [xx,xy,yy]=warpJacobian(x,y,...coeff)
+    const dx=trace[1][0]-x,dy=trace[1][1]-y
+    say('看第一步。猜测和目标的差按水平方向、竖直方向分开算。把 x 或 y 单独增加一点，量出成像变化率，用它近似这一步。')
+    const equation=(a,b,r)=>n(a,4)+' Δx + ('+n(b,4)+') Δy ≈ '+n(r,5)
+    say(equation(xx,xy,xd-a)+'\n'+equation(xy,yy,yd-b))
+    say('解两条一次方程得 Δx ≈ '+n(dx,5)+'，Δy ≈ '+n(dy,5)+'。加回猜测得到 ('+n(x+dx,4)+', '+n(y+dy,4)+')，再算一次。')
+   }
+   say(wrong?'像素偏差很小，主点却用错了。把射线投回棋盘才能查出方向错了。':'表里是各步算完的结果，动画在这些位置之间插值。x 和 y 是横向、纵向位移除以深度。')
+  })
   const restored=raw(curr),hit=cam.ray(...restored,500)
   const point=plane(ideal),image=plane(sensed),back=plane(restored)
   const rows=board(500).map(row=>row.map(project)),correctedRows=[]
@@ -283,12 +319,31 @@ const optics2={
     skip?'直接把畸变点当作理想像素，投回棋盘时会偏离标记。':
     '用新内参归一化，再迭代去畸变。已完成 '+k+' 次，归一化残差 '+n(residual,5)+'。')
   }
+  if(j===2){
+   // Same four surviving source cells. Measure from the fixed left edge,
+   // then return to a coordinate whose first pixel centre is zero.
+   const ruler=panel(0,'左边界放大','前 4 格','第一格中心是 0，左边界是 −½。',2,0,5.1,3.45)
+   const row=(y,s,col)=>{
+    for(let i=0;i<4*s-1e-7;i++){
+     const x=i/s
+     ruler.rect(x,y-.32,Math.min(4,x+1/s),y+.32,col,1.2)
+     if(x+.5/s<=4)ruler.dot([x+.5/s,y],col,2.7)
+    }
+    ruler.text([0,y-.36],'−½',W,-9)
+    ruler.text([.5/s,y-.36],'0',col,-9)
+   }
+   row(-.54,1,A);row(1.03,sx,O)
+   ruler.line([0,-1],[0,1.4],Y,1.5)
+   ruler.line([.5,-.54],[.5,1.03],Y,1.5,true)
+   ruler.dot([.5,1.03],Y,3)
+   ruler.text([3,1.03],n(.5*sx-.5,2),Y,-21)
+  }
   insideCamera(cam,'原图视角 · 金框内送去缩放')
   setViews(P(0,0,-258),1300,j===4?target:P(0,0,-z),[.87,.37,.87],636,[.14,.09,1])
   return [
    '金点先投到理想蓝点，镜头畸变让实际落点偏到橙圈。',
    '从左边和上边裁掉图像，主点跟着换坐标，视场变窄。',
-   variant===1?'只把宽度减半，水平焦距减半，竖直焦距不变。':'同一段距离占的像素变少，像素焦距也按比例缩小。',
+   '先加半格，从左边界量。按新格宽换算后，再减半格，从新中心编号。黄点是原来的第 0 格中心。',
    wrong?'主点漏减裁边，从红叉量出的方向就错了。':skip?'跳过去畸变，射线就按橙圈的方向出发。':'从新主点量偏移，除以焦距，再迭代还原理想方向。',
    wrong||skip?'射线偏离金点，回到同一块棋盘也会找错位置。':'沿还原后的方向投回棋盘，射线恰好穿过金点。'
   ][j]
@@ -422,7 +477,7 @@ const epipolar={
    '从左眼穿过这个像素，射线上每个位置都可能是金点。',
    pure?'沿射线移动试探点，右图也只得到一个像素。':'依次投到右图，左射线上的点连成一条极线。',
    ['右图沿极线搜索，橙圈逐渐套住真投影。','橙圈沿线停在另一个像素，点到线的距离仍为零。','橙圈离开极线，两条射线也随之错开。','光心重合，金点移近，两眼的像素都不变。'][variant],
-   ['两条视线相交，交点给出金点的空间位置。','两条线确实相交，但交点比真实金点更近。',q?'两条射线不相交，红线是它们之间的最短距离。':'最近点落在镜头后面，前方两条射线不相交。','金点退远，左右视线依旧重合，深度无法确定。'][variant]
+   ['两条视线相交，交点给出金点的空间位置。','认错点也能相交。比较邻近图案或第三个视角，仍一样就保留两个候选。',q?'两条射线不相交，红线是它们之间的最短距离。':'最近点落在镜头后面，前方两条射线不相交。','金点退远，左右视线依旧重合，深度无法确定。'][variant]
   ][j]
  }
 }

@@ -56,6 +56,54 @@ function run(frame) {
   assert(sample('9',0,7)==='≈0 px','Convergence')
   assert(sample('9',0,8)!=='≈0 px','Moving a constrained point')
   assert(sample('9',1,7)==='≈0 px','Unobservable depth')
+  function working(key, at){
+    open(key)
+    seek(at)
+    const detail=el('workings')
+    assert(!detail.hidden,key+' missing calculation at '+at)
+    detail.open=true
+    seek(at)
+    const out=detail.textContent
+    assert(!/NaN|undefined|Infinity/.test(out),key+' bad calculation')
+    return out
+  }
+  assert(working('optics2',710).includes('0.4792'),'First undistortion step')
+  assert(working('extrinsic',970).includes('65.00'),'Recover camera centre')
+  assert(el('eq').textContent.includes('Rᵀ X相机 + C'),'Direction of rotation')
+  assert(working('tri',730).includes('逐列'),'Vector addition')
+  const trace=el('workings')
+  trace.querySelector('button').click()
+  assert(trace.textContent.includes('149.06000')&&trace.textContent.includes('0.3992'),'Line search')
+  trace.querySelectorAll('button')[1].click()
+  assert(trace.textContent.includes('0.00639'),'Conjugate direction')
+  assert(working('9',1000).includes('16.74 px'),'27 observations')
+  assert(working('verify',1000).includes('第 95 小'),'P95 ordering')
+  assert(working('8',1000).includes('60.00 px'),'Both eyes retain disparity')
+  open('camera')
+  el('into').click()
+  assert(el('timeBar').value==='800'&&el('into').ariaPressed==='true','Sensor is visible')
+  seek(320)
+  assert(el('across').ariaPressed==='true','Show light path on rewind')
+  open('4')
+  seek(1000)
+  el('compare').selectedIndex=1
+  el('compare').dispatchEvent(new Event('change'))
+  assert(el('v1').textContent==='无法确定'&&el('timeBar').value==='1000','Matched timing')
+  assert(el('phoneMath').textContent===el('arithmetic').textContent,'Phone formula')
+  let followups=0
+  for(const key of keys){
+    open(key)
+    el('answers').firstChild.click()
+    if(el('challenge').hidden)continue
+    const initial=el('question').textContent
+    el('challenge').click()
+    assert(el('answer').hidden && el('question').textContent!==initial,'Fresh question '+key)
+    el('answers').lastChild.click()
+    el('challenge').click()
+    assert(el('question').textContent===initial,'Question reset '+key)
+    followups++
+  }
+  assert(followups===9,'Transfer exercises')
   el('reviewBtn').click()
   const question=el('prompt').textContent
   assert(el('fact').hidden,'Recall before reveal')
@@ -65,7 +113,7 @@ function run(frame) {
   el('reviewBtn').click()
   assert(question===el('prompt').textContent,'Missed item priority')
   assert(!errors.length, errors.join(', '))
-  return 'PASS '+keys.length+' lessons, '+steps+' timed steps, '+variants+' conditions plus optics demonstrations'
+  return 'PASS '+keys.length+' lessons, '+steps+' timed steps, '+variants+' conditions plus optics demonstrations and '+followups+' transfer exercises'
 }
 function check(frame){
   const out=document.querySelector('output')

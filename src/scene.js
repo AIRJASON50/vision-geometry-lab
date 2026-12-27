@@ -143,9 +143,9 @@ export function hand(tip,ang=0,ghost=false){
  return g
 }
 export function frus(cam,dist,color,axis=true){const p=frame(level,cam,dist);line([...p,p[0]],color,.52,9);for(let q of p)line([cam.pos,q],color,.3,6);if(axis)line([cam.pos,cam.world(P(0,0,-dist))],color,.85,5)}
-export function setViews(center,baseDistance,detail,offset,detailDistance=175,nearVector=[.8,.45,.36],fitWidth=1.42){
+export function setViews(center,baseDistance,detail,offset,detailDistance=175,nearVector=[.8,.45,.36],fitWidth=1.42,side=[1,0,.0001]){
  const v=offset||[.9,.55,.6];focus=detail||center;
- views={fitWidth,into:views.into,orbit:[center,P(...v).normalize().multiplyScalar(baseDistance)],up:[center,P(0,baseDistance,-.1)],across:[center,P(baseDistance,0,.01)],near:[focus,P(...nearVector).normalize().multiplyScalar(detailDistance)]}
+ views={fitWidth,into:views.into,orbit:[center,P(...v).normalize().multiplyScalar(baseDistance)],up:[center,P(0,baseDistance,-.1)],across:[center,P(...side).normalize().multiplyScalar(baseDistance)],near:[focus,P(...nearVector).normalize().multiplyScalar(detailDistance)]}
 }
 export function insideCamera(c,desc){
  inside={c,desc};views.into=[c.world(P(0,0,-450)),c.pos.clone().sub(c.world(P(0,0,-450)))]

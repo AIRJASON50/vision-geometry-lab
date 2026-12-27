@@ -3,12 +3,13 @@ import {panel} from './plot.js'
 import {clockExperiment} from './handeye.js'
 const ease=x=>.5-.5*Math.cos(Math.PI*x)
 const sync={
- steps:['向右推','停在最右','向左拉','再对齐'],variants:['慢 40 ms','快 40 ms','原地不动'],
- draw({base,j,u,variant:v}){
+ steps:['向右推','到达最右再折返','向左拉','再对齐'],variants:['慢 40 ms','快 40 ms','原地不动'],
+ draw({base,j,u,variant:v,math}){
   const a=[-.45,.4,.60,1.45,2],angle=(a[j]+u*(a[j+1]-a[j]))*Math.PI
   const dt=(v===1?-40:40)*(j===3?1-ease(u):1),clock=angle/5
   const x=v===2?0:100*Math.sin(angle),y=v===2?0:100*Math.sin(angle-5*dt/1000)
   base({paused:v!==2,speed:0,dt},clock)
+  math('手 '+sg(y,2)+' − 物体 ('+sg(x,2)+') ≈ '+sg(y-x,2)+' mm　时差 '+sg(dt,1)+' ms')
   // Two synchronized rulers let the direction of a timing error reverse with velocity.
   for(let [i,c,q] of [[0,A,x],[1,O,y]]){
    let a=P(q+50.2,57-23*i,-520)
@@ -17,7 +18,7 @@ const sync={
   }
   beam(P(x+50.2,57,-520),P(y+50.2,34,-520),Y,1)
   if(v===2)return j<3?'手物都不动。两个时刻读到的位置始终相同。':'改了时间戳，画面仍不变。静态片段无法测出延迟。'
-  return [v?'记录取到稍后的手，指尖走在接触面前面。':'记录中的手取自稍早时刻，方柱已经向右推过了它。','换向处速度接近零。即使时间差没变，位置差也缩小了。','运动方向反转，同一个时间差让间隙和穿入互换。','把两次采样移到同一时刻，指尖和表面重新重合。'][j]
+  return [v?'记录取到稍后的手，指尖走在接触面前面。':'记录中的手取自稍早时刻，方柱已经向右推过了它。','换向处速度接近零。即使时间差没变，位置差也缩小了。','运动方向反转，同一个时间差让间隙和穿入互换。',u<1?'时差正在缩小。点右箭头到终点，检查是否归零。':'时差归零，指尖和表面重新重合。'][j]
  }
 }
 const clockfit={

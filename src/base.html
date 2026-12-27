@@ -280,6 +280,35 @@ main{max-width:1536px;padding-top:14px}
 #showLesson{margin-top:12px;font-size:13px}
 #stat{font-size:12px;color:#546879;line-height:1.57;margin-top:14px}
 @media(max-width:680px){#levelBtn{display:none}#readingBtn{display:none}#reviewBtn{white-space:nowrap}header .group{flex-wrap:wrap}}
+/* Keep the active condition and its derivation next to the moving image. */
+@media(max-width:680px){
+ .watching #phoneWhy{width:100%;background:#e7f4f0;border:1px solid #d2e8e3;padding:3px 10px 7px;min-width:0;color:#123d43;font-weight:500}
+ #phoneLine,#swap{display:flex;align-items:center;gap:5px}
+ #phoneLine{justify-content:space-between;margin-bottom:2px;min-height:34px}
+ #phoneStep{font-size:13px;line-height:1.45;color:#006451}
+ #swap{color:#34635f;font-size:12px;flex-shrink:0}
+ #compare{max-width:37vw;min-height:34px;padding:3px 4px;font-weight:620;border-color:#bddcd3;color:#0f514d;font-size:13px}
+ #phoneMath{border-top:1px solid #c5e1d9;margin-top:5px;padding-top:4px;font-size:13px;line-height:1.5;font-weight:630;color:#045d55;white-space:pre-line}
+ #transport #timeBar{height:36px}
+ .watching #arithmetic{display:none}
+}
+@media(max-width:350px){#swap{font-size:0;gap:0}#phoneStep{font-size:12px}}
+#workings{grid-column:1/-1;font-size:13px;color:#143b4b;font-weight:500;line-height:1.65;min-width:0}
+#workings summary{font-weight:650;color:#006553;cursor:pointer;padding:7px 0}
+#workings p{margin:4px 0 8px;white-space:pre-line}
+#workings table{min-width:0;table-layout:auto;border-spacing:0;border-collapse:collapse;width:100%;font-size:12px;margin:5px 0}
+#workings tr:last-child{background:#d4ece6;font-weight:650}
+#workings td,#workings th{border:0;text-align:right;padding:4px 2px;white-space:nowrap}
+#workings tr>*:first-child{text-align:left}
+#workings button{font-size:12px;padding:5px 7px;min-height:34px;margin-right:3px}
+#workings button[aria-pressed=true]{background:#116558;color:white}
+#workings[open]{padding-bottom:5px}
+#workings div{overflow:auto}
+@media(max-width:680px){#workings{margin-bottom:-5px}#workings[open]{padding-bottom:11px}}
+#test #challenge{font-size:13px;min-height:36px;color:#006653;font-weight:650;border-color:#bcdbd3}
+#workings summary{min-height:36px}
+#workings td,#workings th{font-variant-numeric:tabular-nums}
+@media(max-width:680px){body.inside #viewtip{display:block;font-size:11px;line-height:1.35;max-width:85%;bottom:37px}}
 </style></head><body>
 <main>
 <header><div class="group brand"><svg width="34" height="34" viewBox="0 0 36 36" class="mark" aria-hidden="true"><path d="M3 10 18 2 33 10 18 19Z" fill="#0b8873"/><path d="M3 13 17 21 17 35 3 27Z" fill="#1c465c"/><path d="M20 21 33 13 33 27 20 35Z" fill="#2794c0"/><circle cx="10" cy="23" r="3.7" fill="#eff3f4"/></svg>视觉几何实验室 <small>CV LAB</small></div>
@@ -295,7 +324,7 @@ main{max-width:1536px;padding-top:14px}
 </div>
 <div id="transport" hidden>
 <button id="runFilm">▶ 播放</button><button id="backFrame" aria-label="上一步" title="上一步">‹</button><input type="range" min="0" max="1000" step="1" value="0" id="timeBar" aria-label="原理动画进度"><button id="forwardFrame" aria-label="下一步" title="下一步">›</button><output id="position"></output><select id="filmSpeed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-</div><div id="phoneWhy" aria-hidden="true"></div><div class="compact">单指旋转，双指缩放。</div>
+</div><section id="phoneWhy"><div id="phoneLine"><b id="phoneStep"></b><label id="swap">对照<select id="compare" aria-label="切换对照条件"></select></label></div><div id="phoneMsg"></div><div id="phoneMath" hidden></div></section><div class="compact">单指旋转，双指缩放。</div>
 <div id="six" hidden>
 <div id="film"><button id="play">▶ 播放</button><button id="emf">EMF 连线</button><button id="axes">局部坐标轴</button><button id="show">视场</button><button id="clean">隐藏辅助线</button></div>
 <div id="feedhead"><b>六路合成投影</b><span>点画面进镜头 · 点「斜视」返回</span></div><div id="feeds"></div>
@@ -306,7 +335,7 @@ main{max-width:1536px;padding-top:14px}
 </div>
 <aside class="panel"><div class="strip"><div class="eyebrow" id="which"></div><button class="textbtn" id="reset">重置 ↺</button></div>
 <section class="heading"><h1 id="title"></h1><div id="lessonModes" hidden><button id="actFilm">原理动画</button><button id="actTune">自由调参</button></div><p id="intro"></p><div id="try" class="instruction"></div></section>
-<section id="filmGuide" hidden><div id="stepInfo"><strong id="stepName"></strong><div id="stepWhy"></div></div><div id="rule"></div><div id="arithmetic" hidden></div><div id="steps"></div><div id="micro" hidden><b></b><div></div></div><div id="routes"></div></section><section id="settings"><div id="lensTabs" hidden><div><button id="wave">光为何转弯</button><button id="physical">直线为何弯</button><button id="empirical">调系数</button></div><button id="traceLight">▶ 跟着光走</button></div><div id="ident" hidden><div id="cues"></div><div id="coef"></div></div><div id="sliders"></div><div id="samples"></div><button type="button" id="rectify" hidden aria-pressed="false">用已知角度校正</button></section>
+<section id="filmGuide" hidden><div id="stepInfo"><strong id="stepName"></strong><div id="stepWhy"></div></div><div id="rule"></div><div id="arithmetic" hidden></div><details id="workings" hidden><summary></summary><div></div></details><div id="steps"></div><div id="micro" hidden><b></b><div></div></div><div id="routes"></div></section><section id="settings"><div id="lensTabs" hidden><div><button id="wave">光为何转弯</button><button id="physical">直线为何弯</button><button id="empirical">调系数</button></div><button id="traceLight">▶ 跟着光走</button></div><div id="ident" hidden><div id="cues"></div><div id="coef"></div></div><div id="sliders"></div><div id="samples"></div><button type="button" id="rectify" hidden aria-pressed="false">用已知角度校正</button></section>
 <div id="metrics"><div class="values"><div><span id="n0"></span><strong id="v0"></strong></div><div><span id="n1"></span><strong id="v1"></strong></div></div><div id="glassReading" hidden></div><details id="numerics"><summary>读数说明</summary><div class="read" id="result"></div></details></div>
 <div class="arrows"><button id="prev">← 上一节</button><button class="next" id="next">下一节 →</button></div>
 </aside></section>
@@ -318,7 +347,7 @@ main{max-width:1536px;padding-top:14px}
 <p>距离为该点在当前坐标系中相对握住时（动作 17%）的位移长度，整体旋转设置保持一致。世界 Y 向上。相机 X 向右、Y 向下、Z 向前。给定焦距和主点后，横向像素 u = fx × X / Z + cx，纵向同理。</p>
 <p>坐标由合成场景算出。金圈只标可见的方柱顶标。换点后，蓝圈显示所选点的数学投影，即使它在外壳内部或被手遮挡。实拍不能直接读出这些隐藏点。</p></details>
 </section>
-<section id="keyIdea"><div><b>一句记住</b><strong id="verse"></strong></div><span id="condition"></span></section><div id="test"><b>先猜再试</b><div id="question"></div><div id="answers"></div><div id="answer" aria-live="polite" hidden></div></div>
+<section id="keyIdea"><div><b>一句记住</b><strong id="verse"></strong></div><span id="condition"></span></section><div id="test"><b>先猜再试</b><div id="question"></div><div id="answers"></div><div id="answer" aria-live="polite" hidden></div><button id="challenge" hidden>换个条件再算</button></div>
 <details id="technical" class="extra"><summary>展开原理、公式与验证</summary><div class="explain"><section><h2>怎么计算</h2><div class="formula" id="eq"></div><p id="math"></p></section><section><h2>怎么判断</h2><p id="why"></p></section><section><h2>怎么交叉验证</h2><p id="how"></p></section></div>
 <p id="proceed"></p><div id="sources"></div></details>
 <section id="paperShelf" class="extra"><div class="researchHead"><h2>研究进展</h2><span>截至 2026.12.26　·　仅适用于原文的评测设置</span></div><div id="research"></div><div id="related"><b>相关实验</b><div id="seealso"></div></div></section>

@@ -1,3 +1,4 @@
+import {panel} from './plot.js'
 import * as T from './vendor/three.module.min.js'
 import {P,A,O,Y,R,W,rad,eye,n,line,beam,dot,label,insideCamera,setViews} from './scene.js'
 import {boardViews,calibrate,cell,homography,gridFrame,drawBoards,plotBoard,plotFocus,
@@ -150,11 +151,11 @@ function poseFit({j,u,variant,fields}){
 // Leave every optimizer step, the mask, both charts and the independent
 // validation error to the original contour lesson. Only trace observations
 // here, plus the candidate edges at step zero (where the pose is known).
-function contours({j,u,variant,base}){
+function contours({j,u,variant,base,math,numbers}){
  const wrong=variant===0,covered=variant>=2,robust=variant===3
  const seed=wrong?65:-9,target=8,cover=covered?90:0
  const total=wrong?24:20,steps=j<2?0:j===2?Math.floor(total*(.15*u+.85*u*u)):total
- base({seed,target,cover,robust:Number(robust),steps})
+ const result=base({seed,target,cover,robust:Number(robust),steps})
  const c=eye(),z=440,half=61,centers=[-60,0,60]
  const edge=(i,side,y)=>P(target+centers[i]+side*18,y,-z)
  if(j===0||j===2){
@@ -208,12 +209,18 @@ function contours({j,u,variant,base}){
   if(wrong)return '右边只和右边比，最右片竟离橙框的中间片最近。'
   return covered?'假边也被当作右边，最近的橙色边就会受到它牵引。':'同侧的三条边都参与比较，越近的边权重越大。'
  }
- const check=eye(P(-245,118,-94),P(0,0,-z))
- const corners=centers.flatMap((_,i)=>[half,-half].flatMap(y=>[-1,1].map(side=>edge(i,side,y))))
+ const {check,truth:corners,estimate,rms:totalError}=result
+ const gold=corners.map(p=>check.pix(p)),predictions=estimate.map(p=>check.pix(p))
+ const diff=gold.map(([x,y],i)=>Math.hypot(x-predictions[i][0],y-predictions[i][1]))
+ const chart=panel(1,'侧面 · 12 个角点',px(totalError,2),'金点是观测，橙圈是估计。红线越长，错得越远。',401,288,306,230)
  const k=Math.min(11,Math.floor(12*u))
  for(const [i,p] of corners.entries()){
   const [x,y]=check.pix(p)
   const hit=check.ray(x,y,58)
+  chart.dot(gold[i],Y,2.2)
+  chart.dot(predictions[i],O,3.7,false)
+  if(i<=k)chart.line(gold[i],predictions[i],R,i===k?2.4:1.1)
+  if(i===k)chart.dot(gold[i],W,5,false)
   dot(hit,Y,1.15)
   if(i<=k)dot(p,Y,2.5)
   if(i===k){
@@ -221,8 +228,13 @@ function contours({j,u,variant,base}){
    travel(p,hit,u*12-i,W,4.4)
   }
  }
- label(corners[k],'侧面核验 '+(k+1)+' / 12',Y,-20,-30)
- if(wrong)return '另一个机位按编号核对角点，局部低谷里的错位暴露了。'
+ math('第 '+(k+1)+' 个角偏 '+px(diff[k],2)+'　12 个角的均方根 '+px(totalError,2))
+ numbers('差两三个像素能接受吗？',say=>{
+  say('先量重复标注同一角点会差多少，再看任务允许错多少毫米。侧面角点只用于检查，不参与调整。')
+  say('举例，正视平面、深度 500 mm、焦距 500 px，只有横移误差时，2 px 对应 2 mm。若装配只允许 1 mm，就要继续查。本节侧视角度不同，不能直接套用。')
+ })
+ label(corners[k],'正在查第 '+(k+1)+' 个角点',Y,-20,-30)
+ if(wrong)return '按编号对角点，整排板仍然错位。白圈标出正查的角。'
  if(covered)return robust?'另一机位的角点偏差变小，稳健损失仍未完全消掉假边。':'从侧面核验十二个干净角点，看出整排板都偏了。'
  return '另一个机位的十二个角点也对齐，横移通过了独立核验。'
 }
@@ -243,7 +255,9 @@ function showRoutes(origin,start,end,u){
  walk(origin,start,end.meas,A)
 }
 
-function handEye({s,j,u,variant,fields}){
+function handEye({s,j,u,variant,fields,math}){
+ if(j<=1)math('橙线　手腕先动 → 加上安装偏移\n蓝线　先找到光心 → 按相机测得的运动走')
+ else math('前四次用于选高度。最后一次反向翻腕，只检查，不参与选高度。')
  const single=variant===1,small=variant===2,mountY=s.mountY??80
  const fraction=j<2?0:j===2?ease(u):1
  const tilt=(single?0:small?2:40)*fraction,bias=variant>=2?.5*fraction:0
@@ -264,7 +278,7 @@ function handEye({s,j,u,variant,fields}){
   wristSketch(capture(P(0,1,0),0,P(),trial.t),trial.t,origin)
   const right=wristSketch(train[2],trial.t,origin)
   showRoutes(origin,start,right,j===2&&single?u:null)
-  label(right.meas,tilt?'绕 X 转 '+n(tilt,1)+'°':'只平移',A,18,-32)
+  label(right.meas,tilt?'绕 X 转 '+n(tilt,1)+'°':(single?'只平移':'还没翻腕'),A,18,-32)
   label(right.pred,'两路差 '+mm(right.gap,2),O,24,36)
   if(j>=2)focus=right
  }else{
@@ -293,7 +307,7 @@ function handEye({s,j,u,variant,fields}){
  }
  fields('试装高度',mm(height,2),'四次闭合误差',mm(trial.cost,2),
   '橙色先到新腕位再到光心，蓝色先到起点光心再随相机移动。'+(best?'最低点在 '+mm(best.x,2)+'。':'改变高度，四次误差都不变。'))
- if(j===0)return '从同一腕位走两条路，装得合适时终点应该会合。'
+ if(j===0)return '两条路都在找移动后的镜头中心。先看前四次，误差为零也可能过不了金色的翻腕验收。'
  if(j===1)return '沿转轴抬高相机，两条路的终点一起升高，仍然重合。'
  if(j===2)return single?'再加一次平移，高度仍会抵消，橙线还是水平的。':'改绕水平轴翻腕，装得太高就会让两条路分开。'
  return single?'试遍不同高度，四次运动的误差都一样，无法定高。':'改变试装高度，取四次运动的终点误差最小处。'
@@ -303,5 +317,5 @@ export const films={
  calib:{steps:['量两边的格长','换姿态拍四张','试算焦距','求解与核验'],variants:['多角度','全正视','小倾角有噪声'],draw:chessboard},
  pnp:{steps:['像素变视线','调整刚体位姿','反复回投','检查留出点'],variants:['正确配对','错配两角','六点共线','像素有噪声'],draw:poseFit},
  contour:{steps:['扫描边缘','同侧找近邻','沿曲线更新','换机位核验'],variants:['错开一格','正常收敛','遮挡用平方','遮挡用稳健'],draw:contours},
- handeye:{steps:['两路找光心','沿转轴升高','补一次动作','试算安装高度','反向翻腕验收'],variants:['双轴转腕','只绕竖轴','小角度有扰动','大角度有扰动'],draw:handEye}
+ handeye:{steps:['两路找光心','沿转轴升高','补一次动作','试算安装高度','反向翻腕验收'],variants:['先竖轴再翻腕','只绕竖轴','小角度有扰动','大角度有扰动'],draw:handEye}
 }

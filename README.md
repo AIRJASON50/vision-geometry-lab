@@ -29,6 +29,8 @@ Three.js 与 OrbitControls 的许可保留在 [src/vendor/LICENSE](src/vendor/LI
 
 ## 学习与复查
 
+- [手机试学与改版前后截图](study/README.md)记录了三批独立模拟学生、四轮改动和公开教程对照。
+
 - [按问题选路径](https://airjason50.github.io/vision-geometry-lab/?demo=map)支持课程名、现象和术语搜索。页面中的「下一节」依照完整课程顺序。快速路线会跳过部分专题。
 - [闭卷自测](https://airjason50.github.io/vision-geometry-lab/?demo=review)每组 5 题。先在脑中作答，再显示推导。口诀是本教程为检索知识编写的短句，和实验的成立条件一起看。进度仅保存在当前浏览器。
 - [怎样检查教程质量](BENCHMARKS.md)记录了参考教程、五轮修改、数值反例和未验证项。研究卡标出年份、数据范围和来源，榜单只代表注明日期的快照。

@@ -47,15 +47,16 @@ const scale={
  }
 }
 const emf={
- steps:['从手背出发','找到接收器','走到指腹','检查接触'],variants:['指套厚度错','手腕偏移','手腕转偏'],
- draw({base,j,u,variant:v}){
+ steps:['从手背出发','找到接收器','走到指腹','检查接触'],variants:['指腹偏外','手腕偏移','手腕转偏'],
+ draw({base,j,u,variant:v,math}){
   const k=smooth(u),a=j<2?0:j===2?k:v===0?1:1-k
   const {base:origin,estTx,estRx,estTip,ref}=base({phase:50,dx:v===1?18*a:0,turn:v===2?7*a:0,pad:v===0?10*a:0})
+  if(v===0&&j>=2)math('从方柱右端面向外量　+'+n(10*a,2)+' mm 留缝，负值才是穿入。')
   const p=[origin,estTx,estRx,estTip,ref]
   const from=j===0?P(0,259,24):p[j],to=p[j+1]
   beam(from,from.clone().lerp(to,k),Y,1.65);dot(from.clone().lerp(to,k),Y,5)
   if(j===3)label(estTip.clone().lerp(ref,.5),'差 '+n(ref.distanceTo(estTip))+' mm',Y,24,-52)
-  return ['先把腕部追踪结果换到世界系，再用安装关系找到手背发射器 Tx。','从 Tx 出发，沿它报告的相对位移走到食指接收器 Rx。',['接收器还隔着指套。多算 10 mm 厚度，触点也会错 10 mm。','手腕偏了，发射器、接收器、指腹一起平移。','手腕转偏，距转轴越远的指尖，走过的弧就越长。'][v],v?'用外部观测纠正腕位，接收器与指腹一起回到参考位置。':'接收器的投影始终准确。光看它，无法校准外壳厚度。'][j]
+  return ['先把腕部追踪结果换到世界系，再用安装关系找到手背发射器 Tx。','从 Tx 出发，沿它报告的相对位移走到食指接收器 Rx。',['从接收器向方柱找指腹。少往里走，估计的指腹就停在端面外。','手腕偏了，发射器、接收器、指腹一起平移。','手腕转偏，距转轴越远的指尖，走过的弧就越长。'][v],v?'用外部观测纠正腕位，接收器与指腹一起回到参考位置。':'接收器一直没动。推算的指腹向外偏了 10 mm，单看接收器发现不了。'][j]
  }
 }
 export const films={rig,scale,emf}

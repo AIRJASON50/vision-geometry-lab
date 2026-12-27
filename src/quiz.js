@@ -49,3 +49,16 @@ export const related=id=>({
   what:'stereo model',tri:'cv stereo',calib:'zhang cv',cloud:'map mono stereo',pnp:'pnp cv',contour:'ba cv',handeye:'cv time',clockfit:'time ba',9:'ba cv',
   scale:'model stereo',valley:'ba model',6:'cv model',emf:'model cv',7:'time',rolling:'time',8:'stereo model',symmetry:'pnp',verify:'cv stereo'
 }[id]||'model').split(' ').map(k=>refs[k])
+
+// A second problem changes the givens. Reveal it only after a first attempt.
+export const transfer={
+ 1:['物点朝右 30 mm、向前 40 mm，高度与光心相同。沿直线量多长？','40 mm','50 mm',2,'深度是 40 mm。光心到点的直线距离为 √(30² + 40²) = 50 mm。'],
+ optics2:['第一格中心编号 0。主点在 320，裁左 80 列再等比缩小一半，新主点在哪？','119.75','120',1,'先减掉 80 列，再从左边界量，最后回到格心编号。即 (240 + 0.5) × 0.5 − 0.5 = 119.75。'],
+ extrinsic:['世界坐标变到相机坐标只需把 X 减 60 mm，光心的世界 X 是多少？','−60 mm','+60 mm',2,'在光心，相机 X 等于 0。解 0 = X − 60，得到世界 X = 60 mm。'],
+ 4:['水平校正、主点相同。焦距 480 px，眼距 50 mm，同一点左右列为 325 和 301，深度是多少？','1 m','2 m',1,'视差 24 px。480 × 50 ÷ 24 = 1000 mm，即沿光轴 1 m。'],
+ tri:['三个垂向量为 (3,0,0)、(−3,0,0)、(0,2,0) mm。第一步朝哪边？','正 X','正 Y',2,'按列相加得 (0,2,0)，X 方向抵消。合向量长 2 mm，三条垂距的平方和是 22 mm²。'],
+ 9:['2 帧各 4 个可见点。只有两处偏差为 3 和 4 px，其余为零。均方根是多少？','1.77 px','3.54 px',1,'8 处都参与了观测。√[(3² + 4²) ÷ 8] ≈ 1.77 px。被挡住、没有测到的点才不计入。'],
+ 7:['向右匀速 300 mm/s，记录慢 40 ms。方柱右面的手指落后了多少？','12 mm','120 mm',1,'40 ms = 0.04 s。落后 300 × 0.04 = 12 mm。换成等速向左，穿入会变成留缝。'],
+ 8:['真实深度 400 mm，双眼焦距都高估 5%。正对相机的薄片轮廓对齐，原处指尖离估计面多远？','0 mm','20 mm',2,'想保持 f/Z，深度也要乘 1.05。估计面在 420 mm，指尖仍在 400 mm。'],
+ verify:['100 次误差一半是 +15 mm，另一半是 −15 mm。平均偏差为 0，绝对误差 P95 呢？','0 mm','15 mm',2,'去掉正负号后，100 次都是 15 mm。排第 95 的也是 15 mm。']
+}

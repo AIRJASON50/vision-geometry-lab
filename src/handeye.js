@@ -143,7 +143,7 @@ function drawMount(s,fields){
 }
 
 function plotMount(tilt,trial,best,samples){
- const h=panel(0,'试装 · 闭合误差','均方根 '+mm(trial.cost,2),'前四次用于求解。金色为另留的一次反向翻腕。',160,72,320,144)
+ const h=panel(0,'前四次拟合','均方根 '+mm(trial.cost,2),'前四柱用于拟合。金柱单独验收，不计入均方根。',160,72,320,144)
  const bars=[...trial.errors,trial.validation]
  const max=Math.max(1,...bars)
  h.line([9,111],[311,111],N)

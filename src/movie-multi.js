@@ -100,22 +100,26 @@ function comparePixels(g,uv,fit,reveal){
 // to the three perpendicular feet. Solve the three normal equations by
 // conjugate gradients. Only exact iterates get numbered checkpoints.
 function solvePath(rays,seed){
- const times=[seed.clone()]
+ const times=[seed.clone()],updates=[]
  const apply=v=>rays.reduce((q,r)=>q.add(v).addScaledVector(r.d,-v.dot(r.d)),P())
  let p=seed.clone(),r=rays.reduce((v,s)=>v.add(foot(s,p)).sub(p),P()),d=r.clone()
  for(let i=0;i<3;i++){
    const v=apply(d),den=d.dot(v),norm=r.lengthSq()
+   const update={direction:d.clone(),step:0,numerator:norm,denominator:den,beta:0}
+   updates.push(update)
    if(norm>1e-19&&den>1e-20){
      const step=norm/den
      p.addScaledVector(d,step)
      r.addScaledVector(v,-step)
-     d.multiplyScalar(r.lengthSq()/norm).add(r)
+     update.beta=r.lengthSq()/norm
+     update.step=step
+     d.multiplyScalar(update.beta).add(r)
    }
    times.push(p.clone())
  }
- return times
+ return {path:times,updates}
 }
-function draw({s,j,u,variant=0,fields,math}){
+function draw({s,j,u,variant=0,fields,math,numbers}){
  const phase=j===0?18+32*ease(u):50
  const m=sceneRig({phase,cam:s.cam,clean:true}),{mark,cams,visibility}=m
  // Use the same pose, optics and ray-casting visibility checks as free mode.
@@ -181,6 +185,10 @@ function draw({s,j,u,variant=0,fields,math}){
    }
    if(single){
     label(mark,'顶标',Y,20,-38)
+    numbers('像素要沿哪个方向转到世界？',say=>{
+     say('先用焦距和主点把这个像素还原为相机方向 ((u−cx)/fx, (v−cy)/fy, 1)。')
+     say('第 7 节约定 R 从世界转到相机。用 Rᵀ 转回世界并把长度缩成 1，得到 ('+left.d.toArray().map(x=>n(x,3)).join(', ')+')。从光心出发，沿这个方向走。')
+    })
     fields('参与求解','1 条射线','三维定位','深度不定',
      '像素经过内参变成方向，再用外参转到世界坐标。橙点沿线滑动，左眼回投始终重合，右眼的回投却在移动。')
     caption=u<.47?'从左眼光心穿过金色像素，向前延长射线。':'橙点换了深度，左眼仍看到同一像素，单眼无唯一解。'
@@ -203,7 +211,7 @@ function draw({s,j,u,variant=0,fields,math}){
   }else if(solution){
    const stereo=triangulate([left,right])
    const trial=left.c.ray(left.u,left.v,490)
-   const path=solvePath(rays,trial),progress=Math.min(3,u/.9*3)
+   const {path,updates}=solvePath(rays,trial),progress=Math.min(3,u/.9*3)
    const at=Math.min(2,Math.floor(progress)),p=j===3?null:j===5?solution:path[at].clone().lerp(path[at+1],ease((progress-at)/.88))
    if(solution.distanceTo(path.at(-1))>.0001)throw Error('Two triangulation methods disagree')
    const feet=p?rays.map(r=>{
@@ -230,18 +238,46 @@ function draw({s,j,u,variant=0,fields,math}){
      '离顶标最远的射线',mm(miss),'放大图保留三条射线的空间方向。蓝线来自双眼，紫线来自左腕上。右腕上的像素单独保留，用于最后检验。')
     caption=u<.34?'从左腕上相机再引出一条紫色射线。':['三路取点逐渐偏移，放大后能看到射线错开。','左腕朝向估偏了，紫线逐渐偏离金色虚线。','左腕标定和取点都准确，第三条线也经过顶标。'][variant]
    }else if(j===4){
-    math(feet.map(f=>n(f.length,2)+'²').join(' + ')+' ≈ '+n(sum,2)+' mm²')
     const pull=feet.reduce((v,f)=>v.add(f.q).sub(p),P())
+    numbers('三个方向怎么合？下一步走多远？',(say,grid,jump)=>{
+     const rows=feet.map(({r,q})=>[channels[r.i],...q.clone().sub(p).toArray().map(x=>n(x,3))])
+     const tuple=v=>'('+v.toArray().map(x=>n(x,3)).join(', ')+')'
+     say('从橙点指向各自白点。只知道长度不能相加求方向，要逐列加带正负号的分量。单位 mm。')
+     grid([['箭头','X','Y','Z'],...rows,['合向量',...pull.toArray().map(x=>n(x,3))]])
+     say('合向量的长度 = √(X² + Y² + Z²) ≈ '+mm(pull.length(),3)+'。表格已四舍五入。')
+     jump([['初值',0],['第 1 步',.3],['第 2 步',.6],['第 3 步',.9]])
+     const stepIndex=Math.round(progress)
+     if(pull.length()<1e-8){say('三个方向抵消了。沿任何方向挪动都不能继续减小垂距平方和。');return}
+     if(Math.abs(progress-stepIndex)>1e-6){say('正在两次计算之间播放。点上面任一步，查看求解器实际采用的方向和步长。');return}
+     const move=updates[stepIndex]
+     if(!move||!move.step){say('本次计算已停止。');return}
+     if(stepIndex){
+      const prev=updates[stepIndex-1]
+      say('上步走到那条直线的最低处。希望这一步走完，沿旧方向仍在最低处。对本节的平方和，按下面的系数组合就能满足这个条件，这叫共轭。')
+      say('上一步方向 '+tuple(prev.direction)+'。为避免沿旧方向来回走，取新旧合向量长度的平方比 '+n(prev.beta,5)+'，乘上一步方向，再加当前合向量。')
+     }else say('第一步就沿合向量走。')
+     say('搜索方向 d = '+tuple(move.direction)+'。沿 d 试走时，垂距平方和是一条抛物线，最低处给出步长。')
+     const components=rays.map(r=>{
+      const parallel=move.direction.dot(r.d)
+      return [channels[r.i],n(parallel,4),n(Math.max(0,move.direction.lengthSq()-parallel*parallel),5)]
+     })
+     say('把 d 分成沿视线和垂直视线的两段。沿线的长度带正负号，用 d 的三个分量分别乘视线的单位方向再相加。由勾股定理，垂直段² = '+n(move.direction.lengthSq(),5)+' − 沿线段²。')
+     grid([['视线','沿线段','垂直段²'],...components,['分母','三项相加',n(move.denominator,5)]])
+     say('每条视线只计 d 垂直于它的部分。步长 = 合向量长度² ÷ 这三部分的长度平方和 ≈ '+n(move.numerator,5)+' ÷ '+n(move.denominator,5)+' ≈ '+n(move.step,4)+'。')
+     say('下一步位移 = d × 步长 ≈ '+tuple(path[stepIndex+1].clone().sub(path[stepIndex]))+' mm。')
+    })
+    const xyz=pull.toArray().map(x=>n(x,2))
+    math(feet.map(f=>n(f.length,2)+'²').join(' + ')+' ≈ '+n(sum,2)+' mm²\n'+'合向量 ('+xyz.join(', ')+')，长度 '+mm(pull.length()))
     fields('垂距平方和',n(sum,2)+' mm²','垂向量之和的长度',mm(pull.length()),
-     '三条垂距分别为 '+feet.map(f=>n(f.length,2)).join('、')+' mm。把指向各个垂足的向量相加，和为零时平方和最小。用共轭梯度求这三个线性方程，按钮停在实际迭代值。')
-    caption=u<.28?'从橙点向每条视线作垂线。白点是离橙点最近的位置。':u<.87?'把指向三个白点的向量相加。沿降低总误差的方向移动，再算一次。':'三个向量相加为零，平方和最小。各条垂线不一定为零。'
+     '三条垂距分别为 '+feet.map(f=>n(f.length,2)).join('、')+' mm。把三个箭头按坐标相加得 (x,y,z)，长度是 √(x²+y²+z²)。长度为零时平方和最小。共轭梯度法还利用上一步的方向，每次沿选定方向走到误差最低处。')
+    caption=u<.28?'从橙点向每条视线作垂线。白点是离橙点最近的位置。':u<.87?'三个箭头分别加总左右、上下、前后分量。合向量指向误差下降的一侧。':'三个向量相加为零，平方和最小。各条垂线不一定为零。'
    }else{
     const err=solution.distanceTo(mark),baseErr=stereo.distanceTo(mark)
     label(mark,'三路解 · 误差 '+mm(err),O,26,-52)
     if(held){
      back[5]=cams[5].pix(solution)
      const gap=px(delta(back[5],gold))
-     math('未参与计算的右腕　回投差 '+gap)
+     math('三维误差　双眼 '+mm(baseErr)+' → 加腕 '+mm(err)+'\n另用右腕检查　回投差 '+gap)
      const end=solution.clone().lerp(cams[5].pos,ease(u/.58))
      beam(solution,end,check,1.65);dot(end,check,4.3)
      label(cams[5].pos,'右腕上 · '+gap,check,28,37)

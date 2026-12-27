@@ -196,6 +196,26 @@ function curve(run,q,j){
  h.dot(pts.at(-1),Y,4)
 }
 
+// Use the very same 27 reprojection distances for the grid and the RMS.
+function residualGrid(run,q){
+ const cells=run.observations.map((row,i)=>row.map(([x,y],k)=>{
+  const hit=q.projected[i][k]
+  return Math.hypot(hit[0]-x,hit[1]-y)
+ }))
+ const h=panel(1,'全 27 处','单位 px','行是帧，列是点。金框为 5 号，橙色越深偏差越大。',4,.95,10.3,5.4)
+ for(let col=0;col<9;col++){
+  const x=col+.38
+  h.text([x,-.84],String(col+1),col===point?Y:N)
+  for(let row=0;row<3;row++){
+   const val=cells[row][col],w=.42,t=Math.min(1,val/45)
+   h.rect(x-w,row-w,x+w,row+w,col===point?Y:'#405972',1.1,'rgba(253,151,65,'+t+')')
+   if(col===0)h.text([-.75,row],frames[row][0],W)
+  }
+ }
+ h.text([4,3.12],'均方根 '+px(q.rms),Y)
+ return cells.map(r=>r[point])
+}
+
 function explain(run,q,j,variant,fields){
  const depth=mm(-q.fit[point].z),rms=px(q.rms)
  const baseline=mm(q.model[0].pos.distanceTo(q.model[2].pos))
@@ -226,7 +246,12 @@ function explain(run,q,j,variant,fields){
   const prev=run.history[Math.max(q.done-1,0)]
   if(!q.done)return '先微调每个未知量，量出 27 组投影对它有多敏感。'
   if(q.done===run.history.length-1)return '解得 5 号点深度 '+depth+'。'+(variant===1?'三帧光心重合，深度仍然不唯一。':'下一步沿中帧视线挪动它，检查另外两帧。')
-  return '第 '+q.done+' 步联合调整，误差从 '+px(prev.rms)+' 降至 '+px(run.history[q.done].rms)+'。'
+  const curr=run.history[q.done]
+  if(px(prev.rms)===px(curr.rms)){
+   const decrease=(1-curr.rms/prev.rms)*100
+   return '第 '+q.done+' 步，误差的显示值因舍入相同。实际又减小了 '+(decrease<.1?'不到 0.1':n(decrease,1))+'%。'
+  }
+  return '第 '+q.done+' 步联合调整，误差从 '+px(prev.rms)+' 降至 '+px(curr.rms)+'。'
  }
  const solved=run.history.at(-1)
  fields('5 号点深度',depth,'当前三帧均方根',rms,[
@@ -236,7 +261,7 @@ function explain(run,q,j,variant,fields){
   '观测经过取整，求解后仍有 '+px(solved.rms)+' 的误差。试移 5 号点后，两端视线仍能检验深度。'
  ][variant])
  return [
-  '把 5 号点沿中帧视线拉近，中帧仍对齐，首末两帧都偏了。',
+  '只拉近 5 号点。中帧仍对齐，首尾偏了。另 24 处约为零，也要算进平均。',
   '三个光心重合，5 号点沿视线移动，深度变了，投影不变。',
   '放开尺度，把点和相机间距一起缩小，所有投影仍然对齐。',
   '观测有取整误差。沿中帧视线拉近 5 号点，首末两帧仍能察觉。'
@@ -251,18 +276,28 @@ export const films={
    return {name:'逐次看 BA 求解，再试着改变深度',positions:[...Array.from({length:count+1},(_,i)=>[i?String(i):'初值',4,.93*Math.pow(i/count,1/1.45)]),['试移',5,1]]}
   },
   variants:['固定基线','零基线','放开尺度','观测取整'],
-  draw({j,u,variant,fields,math}){
+  draw({j,u,variant,fields,math,numbers}){
    const run=example(variant),q=sample(run,j,u,variant)
    if(j<2)math('3 帧 × 9 个点 = 27 组像素坐标')
    else if(j===2)math('只动一个点　3 处投影改变，24 处不变')
    else if(j===3)math('只转中帧　9 处投影改变，18 处不变')
    else if(j===4)math('未知量　1 个偏角 + 9 × 3 个点坐标\n5 号点当前深度 '+mm(-q.fit[point].z)+'　参考 540 mm')
-   else math('求解时 '+mm(-run.history.at(-1).fit[point].z)+'　→　试移后 '+mm(-q.fit[point].z))
+   numbers('27 处误差，分母为什么是 27？',(say,grid)=>{
+    say('每个标记的像素偏差先算直线距离。每帧有 9 个标记，3 帧共 27 个距离，偏差为零的也计算在内。')
+    grid([['帧','5 号点偏差','9 点平方和'],...q.parts.map((val,i)=>[frames[i],n(Math.hypot(...q.projected[i][point].slice(0,2).map((x,a)=>x-run.observations[i][point][a])),2)+' px',n(9*val*val,2)]),['全部','27 处',n(q.rms*q.rms*27,2)]])
+    say('均方根 = √('+n(q.rms*q.rms*27,2)+' ÷ 27) ≈ '+px(q.rms)+'。只数实际观测到的点。总数先按完整精度计算，各项分别舍入后可能差在末位。')
+   })
    const active=Math.min(2,Math.floor(3*u))
    world(run,q,j,u,variant,active)
    tracks(run,q,j,active)
    if(j<4)middle(run,q,j)
-   else curve(run,q,j)
+   else if(j===4)curve(run,q,j)
+   else{
+    const v=residualGrid(run,q)
+    const formula=variant===0?'√[('+v.map(x=>n(x,1)+'²').join(' + ')+' + 0) ÷ 27] ≈ '+px(q.rms):
+      '均方根 = √(27 处偏差的平方和 ÷ 27) ≈ '+px(q.rms)
+    math('求解时 '+mm(-run.history.at(-1).fit[point].z)+' → 试移后 '+mm(-q.fit[point].z)+'\n'+formula)
+   }
    return explain(run,q,j,variant,fields)
   }
  }

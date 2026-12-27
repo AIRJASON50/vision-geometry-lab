@@ -149,7 +149,7 @@ function emf(s,fields){
  take(s,m,(i,g,c)=>{if(i<2)ring(g,c.pix(estRx),O,13)},cams.map((c,i)=>i<2?'Rx 预测偏差 '+px(delta(c.pix(rx),c.pix(estRx))):'固定安装'))
  setViews(P(50,70,-280),970,rx,[.66,.69,.84],238,[-.22,1,.38])
  const valid=Math.abs(local.y)<=25&&Math.abs(local.z)<=25
- fields('左眼 Rx 模型投影差',px(uv,2),'沿方柱右端面法向',valid?sg(gap,2)+' mm':'越过面边缘',valid?(Math.abs(gap)<.005?'表面点在端面上。':gap>0?'正值表示分离。':'负值表示越过表面。')+'改变接收器到外壳的偏置，所有 Rx 观测都保持不变。':'预测点离开右端面范围，不能把平面距离当作接触间隙。')
+ fields('左眼 Rx 模型投影差',px(uv,2),'垂直端面量间隙',valid?sg(gap,2)+' mm':'越过面边缘',valid?(Math.abs(gap)<.005?'表面点在端面上。':gap>0?'正值表示分离。':'负值表示越过表面。')+'改变接收器到外壳的偏置，所有 Rx 观测都保持不变。':'预测点离开右端面范围，不能把平面距离当作接触间隙。')
  return {base,estTx,estRx,estTip,ref}
 }
 function scale(s,fields){

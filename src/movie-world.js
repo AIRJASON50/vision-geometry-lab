@@ -1,4 +1,4 @@
-import {P,A,O,Y,N,W,F,eye,level,box,rig,beam,dot,label,line,n,setViews,insideCamera,sg} from './scene.js'
+import {P,A,O,Y,N,W,F,B,eye,level,box,rig,beam,dot,label,line,n,setViews,insideCamera,sg} from './scene.js'
 import {panel} from './plot.js'
 const S=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(x,0)))
 const C=383.5,D=287.5
@@ -10,11 +10,20 @@ const ray={
   const g=eye(P(),null,0,F*k)
   const z=j===0?plane:j===1?plane+160*e:j===2?300+400*e:v?700-200*e:700-400*e
   const p=g.ray(...uv,z),b=g.ray(...uv,plane),ref=c.ray(...uv,500),cross=g.ray(...uv,500)
-  math('像素 (533, 179)　→　X / Z = '+n(p.x/z,3))
+  math(j===0?'蓝框是正像，橙框是倒像。两框到光心等距。':
+   j===1?'(水平坐标 533 − 主点 383.5) ÷ 焦距 '+n(g.f,1)+' ≈ '+n(p.x/z,3):
+   '前进 '+n(z,1)+' mm，向右 '+n(p.x,1)+' mm，斜距 '+n(p.length(),1)+' mm')
+  if(j===0){
+   const rear=b.clone().negate()
+   line(frame(g,plane).map(v=>v.negate()),O,.94)
+   line([rear,b],Y,1.8)
+   dot(rear,O,5);label(rear,'后方倒像',O,0,30)
+   dot(rear.clone().lerp(b,e),Y,5)
+  }
   rig(g,A,{z:plane});line([P(),P(0,0,-745)],N,.9,6)
   dot(b,Y,4);label(b,'像素中心',Y,25,-22);label(P(),'光心',A,-19,29)
   line(frame(g,plane),A,.72)
-  beam(P(),p,Y,1);dot(j===0?P().lerp(b,e):p,Y,6)
+  beam(P(),p,Y,1);if(j!==0)dot(p,Y,6)
   if(j>=1){label(p,'Z = '+n(z,0)+' mm',Y,22,-26);line([p,P(0,0,-z)],O,.78,4)}
   if(j>=2){dot(g.ray(...uv,300),O,6);label(g.ray(...uv,300),'近点',O,6,28)}
   if(j===3){
@@ -35,9 +44,19 @@ const ray={
   if(j>=2){let q=r(g.ray(...uv,300));f.dot(q,O,6,false);f.text(q,'300',O,18)}
   if(j===3&&v){f.line([500,-265],[500,56],A,1.5);f.text([500,33],'500 mm',A);if(v===2){f.line([0,0],r(ref),A,1.5,true);f.dot(r(ref),A)}}
   f.dot(r(p),Y);f.text(r(p),n(z,0),Y,-15)
+  if(j===0){
+   const side=panel(1,'沿光轴看剖面','针孔模型','沿同一条直线读方向。移动的点演示换画法。',0,0,388,202)
+   const front=r(b),rear=[-front[0],-front[1]]
+   side.line([-183,0],[183,0],N,1,true)
+   for(const [x,c] of [[-plane,O],[plane,A]])side.line([x,-98],[x,98],c,2)
+   side.line(rear,front,Y,1.7);side.dot([0,0],W,3)
+   side.dot(rear,O,4);side.dot(front,A,4)
+   side.dot([front[0]*(2*e-1),front[1]*(2*e-1)],Y,5)
+   side.text([0,0],'光心',W,-18);side.text([-plane,-55],'倒像',O);side.text([plane,52],'正像',A)
+  }
   fields('候选点回投 (u, v)','533, 179',j===3&&v?'平面上定位偏差':'可能的深度',j===3&&v?n(ref.distanceTo(cross))+' mm':'整条射线','以像素中心为代表方向。单格实际对应一小束光。在已知焦距与主点的针孔模型下，X/Z = (u − cx)/fx。')
-  insideCamera(g,'由光心出发');setViews(P(95,44,-340),1100,b,[.89,.45,.47],328)
-  return ['把芯片的倒像翻正，画在光心前。连起光心和选中的像素。','沿这条线取一点。离光心越远，横向偏移也按比例增大。','把深度从 300 拉到 700 mm。两个点仍落在同一格。',['照片没给出沿线的距离。远点和近点都能解释它。','如果点在已知平面上，射线与平面的交点就给出位置。','焦距猜大了，射线更靠近光轴。深度虽对，交点仍偏了。'][v]][j]
+  insideCamera(g,'由光心出发');setViews(j===0?P():P(95,44,-340),j===0?850:1100,b,[.89,.45,.47],328)
+  return ['把倒像上的点穿过光心延到前方，上下、左右都翻过来。看向物体的直线没变。','主点是镜头正前方落在图上的点。横向偏离主点多少像素，除以像素焦距，就是每前进 1 mm 要向右走多少。','把深度从 300 拉到 700 mm。两个点仍落在同一格。',['照片没给出沿线的距离。远点和近点都能解释它。','如果点在已知平面上，射线与平面的交点就给出位置。','焦距猜大了，射线更靠近光轴。深度虽对，交点仍偏了。'][v]][j]
  }
 }
 const lens={
@@ -87,13 +106,18 @@ const world={
 }
 const wrist={
  steps:['指尖和镜头','引入偏差','换一双眼看','校正或保留'],variants:['腕位平移','镜头转动','焦距猜大'],
- draw({base,j,u,variant:v,fields}){
+ draw({base,j,u,variant:v,fields,math}){
   const e=S(u),k=j===0?0:j===1?e:j===3&&v===0?1-e:1
   const wx=v===0?32*k:0,ay=v===1?8*k:0,fk=v===2?32*k:0
   base({wx,ay,fk})
   const ref=P(50.2,-70,-520),tip=ref.clone().add(P(wx,0,0)),at=tip.clone().add(P(135,73,94)),c=eye(at,tip,ay,365*(1+fk/100))
   const pt=P(-50.2,-70,-520),off=eye(at,tip,0,365).pix(pt)[0],diff=c.pix(pt)[0]-off
   const du=eye().pix(tip)[0]-eye().pix(ref)[0]
+  if(!v&&j<3){
+   const before=eye(ref.clone().add(P(135,73,94)),ref,0,365)
+   const center=P(0,-70,-520)
+   math('腕机画面 · 指尖偏 0 px，固定方柱的像偏 '+sg(c.pix(center)[0]-before.pix(center)[0],2)+' px')
+  }
   if(j===0)dot(at.clone().lerp(tip,e),Y,5)
   if(j===2){beam(P(),tip,O,.75);dot(P().lerp(tip,e),Y,4)}
   if(v===2||j===3){line([at,pt],O,1,4);dot(pt,O,4);label(pt,'离轴端点',O,-20,-32)}
@@ -104,11 +128,19 @@ const wrist={
 }
 const contact={
  steps:['两眼观察','焦距偏了','追平轮廓','切到侧面'],variants:['焦距偏长','焦距偏短','指尖也有偏差'],
- draw({base,j,u,variant:v}){
+ draw({base,j,u,variant:v,math,numbers}){
   const e=S(u),df=(v===1?-3:3)*(j<1?0:j===1?e:1),align=j<2?0:j===2?e:1,dx=v===2&&j===3?15*e:0
   base({df,align,dx})
   const gap=500*df*align/100-dx
-  if(j===0)dot(P(-32,0,0).lerp(P(0,0,-500),e),Y,5)
+  const ratio=F*(1+df/100)/(500+5*df*align)
+  math(j===0?'薄片正对平行双目，每个角都在同一深度。':
+    '宽 = 100 × f/Z ≈ '+n(100*ratio,2)+' px　视差 = B × f/Z ≈ '+n(B*ratio,2)+' px')
+  numbers('为什么连两眼的位置差也没变？',say=>{
+   say('轮廓重合指同一只眼里估计与观测重合。两眼之间仍有视差。薄片中心在两眼正中。左眼看它偏右 B/2，右眼看它偏左 B/2。投到图上，两边各乘 f/Z。')
+   say('离主点　左 +'+n(B/2*ratio,2)+' px，右 −'+n(B/2*ratio,2)+' px。左右相减，得到 '+n(B*ratio,2)+' px。')
+   say('每个角都和中心一样深。整张薄片都能这样抵消。换成有厚度的物体，前后通常不能同时对齐。')
+  })
+  if(j===0)dot(P(-B/2,0,0).lerp(P(0,0,-500),e),Y,5)
   if(j===3){
    // Show a magnified cross section in the second panel, while keeping the 3D orbit free.
    const h=panel(1,'从侧面量深度','间隔 '+sg(gap,1)+' mm','蓝线是原表面。橙线是把轮廓对齐后推算的表面。',493,0,91,47)
@@ -118,7 +150,7 @@ const contact={
    h.dot([p,0],Y,4);h.text([p,0],'指尖',Y,18)
    h.line([p,6],[p+gap*e,6],Y,3)
   }
-  return ['两只眼都看这块薄片，指尖刚好落在它的前表面。','固定物体，只改焦距。估出的轮廓和观测开始分开。','把深度也按相同比例改，焦距除以深度就不变了。两眼都能对齐。',v===2?'手也错移 15 mm，接触又对了。共同的深度偏差依然存在。':v?'轮廓重合，指尖却穿过了估计面 15 mm。':'轮廓重合，侧面却有 15 mm 空隙。两眼轮廓没约束指尖。'][j]
+  return ['两只眼都看这块薄片，指尖刚好落在它的前表面。','固定物体，只改焦距。估出的轮廓和观测开始分开。','两眼看到的宽度和左右视差都含 f/Z。两眼一起猜错焦距，深度按同一比例改就能抵消。',v===2?'手也跟着移，间隙逐渐消失。共同的深度偏差仍在。':v?'轮廓重合，指尖却穿过了估计面 15 mm。':'轮廓重合，侧面却有 15 mm 空隙。两眼轮廓没约束指尖。'][j]
  }
 }
 export const films={'1':ray,'2':lens,'5':world,'6':wrist,'8':contact}
